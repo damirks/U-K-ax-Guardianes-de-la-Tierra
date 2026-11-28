@@ -2,9 +2,12 @@
  * Types for U K'áax: Guardianes de la Tierra
  */
 
+export type NarrationLang = 'es' | 'en';
+
 export interface VocabWord {
   maya: string;
   es: string;
+  en?: string;
   img?: string;
   category?: string;
 }
@@ -31,17 +34,32 @@ export type MinigameType =
   | 'market'
   | 'temple';
 
+export interface CompanionCharacter {
+  id: string;
+  name: string;
+  roleEs: string;
+  roleEn: string;
+  sprite: string;
+  tipsEs: string[];
+  tipsEn: string[];
+}
+
 export interface LevelConfig {
   id: MinigameId;
   name: string;
+  nameEn: string;
   icon: string;
   minigame: string;
+  minigameEn: string;
   type: MinigameType;
   resIcon: string;
   tagline: string;
+  taglineEn: string;
   hint: string;
+  hintEn: string;
   vocab: VocabWord[];
   art: string;
+  companion: CompanionCharacter;
   palette: {
     primary: string;
     secondary: string;
@@ -77,4 +95,3 @@ export interface Achievement {
   mayaName: string;
   category: 'rescate' | 'rio' | 'clasifica' | 'siembra' | 'memoria' | 'quiz' | 'general';
 }
-

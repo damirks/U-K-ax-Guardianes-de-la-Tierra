@@ -20,13 +20,23 @@ class SoundSystem {
   private birdCallTimer: number | null = null;
   private cricketTimer: number | null = null;
 
-  // Custom MP3 background music state (/assets/musica/tema.mp3)
+  // Custom MP3 background music state (./assets/aistudio/Ecos_del_Mayab_bc3e5928.mp3)
   private isThemeMusicActive: boolean = false;
   private bgMusic: HTMLAudioElement | null = null;
   private bgMusicUnavailable: boolean = false;
+  private musicVolume: number = 0.5;
 
   constructor() {
-    // AudioContext will be initialized on first user interaction
+    // Restore persisted music volume (0.0 - 1.0)
+    try {
+      const saved = localStorage.getItem('ukaax-music-volume');
+      if (saved !== null) {
+        const parsed = parseFloat(saved);
+        if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 1) {
+          this.musicVolume = parsed;
+        }
+      }
+    } catch {}
   }
 
   /**
@@ -86,6 +96,25 @@ class SoundSystem {
 
   public getMuted(): boolean {
     return this.isMuted;
+  }
+
+  public getMusicVolume(): number {
+    return this.musicVolume;
+  }
+
+  public setMusicVolume(vol: number): number {
+    const clamped = Math.max(0, Math.min(1, Math.round(vol * 100) / 100));
+    this.musicVolume = clamped;
+    try {
+      localStorage.setItem('ukaax-music-volume', String(clamped));
+    } catch {}
+    this.applyBgMusicVolume();
+    return this.musicVolume;
+  }
+
+  private applyBgMusicVolume() {
+    if (!this.bgMusic) return;
+    this.bgMusic.volume = Math.max(0, Math.min(1, this.musicVolume));
   }
 
   // ==========================================================================
@@ -319,7 +348,6 @@ class SoundSystem {
         const audio = new Audio('./assets/aistudio/Ecos_del_Mayab_bc3e5928.mp3');
         audio.loop = true;
         audio.preload = 'auto';
-        audio.volume = 0.5;
         audio.addEventListener('error', () => {
           this.bgMusicUnavailable = true;
         });
@@ -334,6 +362,7 @@ class SoundSystem {
 
       this.bgMusic.loop = true;
       this.bgMusic.muted = this.isMuted;
+      this.applyBgMusicVolume();
 
       if (!this.bgMusic.paused) {
         return true;

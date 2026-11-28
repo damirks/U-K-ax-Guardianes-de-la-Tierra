@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, XCircle, RotateCcw, ArrowLeft, HeartCrack } from 'lucide-react';
-import { VocabWord } from '../types';
+import { NarrationLang, VocabWord } from '../types';
 import { UNIQUE_DICTIONARY } from '../data/dictionary';
 import { soundService } from '../services/sound';
 import { ParticleBurst } from './ParticleBurst';
@@ -11,6 +11,7 @@ interface VocabModalProps {
   levelVocab?: VocabWord[];
   failureReason?: string;
   attemptsLeft?: number;
+  language: NarrationLang;
   onContinue: (unlockedWord?: VocabWord) => void;
   onBackToMap?: () => void;
 }
@@ -18,8 +19,9 @@ interface VocabModalProps {
 export const VocabModal: React.FC<VocabModalProps> = ({
   npcName,
   levelVocab = [],
-  failureReason = 'Te has quedado sin vidas en este santuario.',
+  failureReason,
   attemptsLeft = 3,
+  language,
   onContinue,
   onBackToMap,
 }) => {
@@ -27,6 +29,12 @@ export const VocabModal: React.FC<VocabModalProps> = ({
   const [options, setOptions] = useState<string[]>([]);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
+
+  const effectiveFailureReason =
+    failureReason ||
+    (language === 'es'
+      ? 'Te has quedado sin vidas en este santuario.'
+      : 'You ran out of hearts in this sanctuary.');
 
   useEffect(() => {
     // Pick words from the official dictionary
@@ -54,7 +62,7 @@ export const VocabModal: React.FC<VocabModalProps> = ({
     setOptions(opts);
     setSelectedOption(null);
     setIsAnswered(false);
-  }, [levelVocab]);
+  }, [levelVocab, language, npcName]);
 
   const handleSelectOption = (opt: string) => {
     if (isAnswered || !targetWord) return;
@@ -80,29 +88,37 @@ export const VocabModal: React.FC<VocabModalProps> = ({
       <div className="relative w-full max-w-md max-h-[92vh] overflow-y-auto overflow-x-hidden p-4 sm:p-5 rounded-3xl bg-gradient-to-b from-[#11291b] via-[#0b1c13] to-[#050f0a] border-2 border-emerald-500/60 shadow-[0_15px_50px_rgba(4,120,87,0.4)] text-center text-slate-100 flex flex-col items-center animate-in zoom-in-95 duration-150 select-none my-auto">
         {isAnswered && isCorrectChoice && <ParticleBurst variant="burst" />}
         {/* Compact Header */}
-        <div className="flex items-center gap-2 mb-1">
+        <div className="flex items-center justify-center w-full gap-2 mb-1">
           <HeartCrack className="w-5 h-5 text-red-400 shrink-0 animate-pulse" />
           <h3 className="font-heading font-extrabold text-sm sm:text-base text-amber-200">
-            ¡Has perdido tus vidas!
+            {language === 'es' ? '¡Has perdido tus vidas!' : 'Out of Hearts!'}
           </h3>
         </div>
 
         <p className="font-medium text-[11px] text-slate-300 mb-2 px-1 line-clamp-1">
-          {failureReason}
+          {effectiveFailureReason}
         </p>
 
         {/* Compact Mayan Guide Wisdom Prompt */}
         <div className="w-full px-3 py-2 rounded-xl bg-[#071910]/90 border border-emerald-600/40 mb-2.5 text-left flex items-center gap-3">
           <NPCAvatar variant="guide" name={npcName || 'Ixchel'} size="xs" />
           <p className="text-[11px] text-emerald-200/90 leading-tight">
-            <strong>Sabiduría de {npcName || 'Ixchel'}:</strong> Responde la pregunta maya para recuperar fuerzas.
+            {language === 'es' ? (
+              <>
+                <strong>Sabiduría de {npcName || 'Ixchel'}:</strong> Responde la pregunta maya para recuperar fuerzas.
+              </>
+            ) : (
+              <>
+                <strong>Wisdom of {npcName || 'Ixchel'}:</strong> Answer the Maya word question to regain strength.
+              </>
+            )}
           </p>
         </div>
 
         {/* Word Display in Maaya T'aan */}
         <div className="w-full flex flex-col items-center py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-500/15 via-yellow-400/20 to-amber-500/15 border border-amber-400/70 mb-2 shadow-inner">
           <span className="font-pixel text-[8px] text-amber-400/90 uppercase tracking-widest block">
-            Palabra en maaya t'aan
+            {language === 'es' ? "Palabra en maaya t'aan" : "Word in maaya t'aan"}
           </span>
           <div className="font-pixel text-lg sm:text-xl text-amber-200 flex items-center gap-2 mt-0.5">
             <span>«{targetWord.maya}»</span>
@@ -111,7 +127,7 @@ export const VocabModal: React.FC<VocabModalProps> = ({
         </div>
 
         <p className="font-heading font-bold text-xs text-slate-200 mb-2">
-          ¿Qué significa esta palabra?
+          {language === 'es' ? '¿Qué significa esta palabra?' : 'What does this word mean?'}
         </p>
 
         {/* 2x2 Grid of Options for Laptop Fit */}
@@ -167,11 +183,13 @@ export const VocabModal: React.FC<VocabModalProps> = ({
             >
               {isCorrectChoice ? (
                 <span>
-                  ✨ ¡Excelente! <strong>«{targetWord.maya}»</strong> = <strong>{targetWord.es}</strong>.
+                  ✨ {language === 'es' ? '¡Excelente!' : 'Excellent!'} <strong>«{targetWord.maya}»</strong> ={' '}
+                  <strong>{targetWord.es}</strong>.
                 </span>
               ) : (
                 <span>
-                  💡 <strong>«{targetWord.maya}»</strong> significa <strong>{targetWord.es}</strong>.
+                  💡 <strong>«{targetWord.maya}»</strong> {language === 'es' ? 'significa' : 'means'}{' '}
+                  <strong>{targetWord.es}</strong>.
                 </span>
               )}
             </div>
@@ -186,7 +204,7 @@ export const VocabModal: React.FC<VocabModalProps> = ({
               className="btn-pixel btn-pixel-gold w-full py-2.5 text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-lg"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Volver a intentar el nivel</span>
+              <span>{language === 'es' ? 'Volver a intentar el nivel' : 'Retry stage'}</span>
             </button>
 
             {onBackToMap && (
@@ -199,7 +217,7 @@ export const VocabModal: React.FC<VocabModalProps> = ({
                 className="flex items-center justify-center gap-1 py-1 text-[11px] text-slate-400 hover:text-emerald-300 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3 h-3" />
-                <span>Regresar al mapa</span>
+                <span>{language === 'es' ? 'Regresar al mapa' : 'Back to map'}</span>
               </button>
             )}
           </div>

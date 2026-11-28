@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, RotateCcw, CheckCircle2, Sparkles, ShieldAlert } from 'lucide-react';
+import { NarrationLang } from '../types';
 import { soundService } from '../services/sound';
 import { ParticleBurst } from './ParticleBurst';
 
@@ -9,6 +10,7 @@ interface ResultModalProps {
   message: string;
   attemptsLeft: number;
   isGrandFinale: boolean;
+  language: NarrationLang;
   onRetry: () => void;
   onContinue: () => void;
   onBackToMap: () => void;
@@ -19,10 +21,23 @@ export const ResultModal: React.FC<ResultModalProps> = ({
   message,
   attemptsLeft,
   isGrandFinale,
+  language,
   onRetry,
   onContinue,
   onBackToMap,
 }) => {
+  const headline = won
+    ? isGrandFinale
+      ? language === 'es'
+        ? '¡Todos los Santuarios Protegidos!'
+        : 'All Sanctuaries Protected!'
+      : language === 'es'
+      ? '¡Santuario Superado con Éxito!'
+      : 'Sanctuary Completed!'
+    : language === 'es'
+    ? '¡Intento Terminado!'
+    : 'Attempt Finished!';
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -65,13 +80,21 @@ export const ResultModal: React.FC<ResultModalProps> = ({
           {won ? (
             <>
               <Sparkles className="w-3 h-3 text-amber-300" />
-              <span>{isGrandFinale ? 'Hazaña Legendaria' : 'Misión Cumplida'}</span>
+              <span>
+                {isGrandFinale
+                  ? language === 'es'
+                    ? 'Hazaña Legendaria'
+                    : 'Legendary Feat'
+                  : language === 'es'
+                  ? 'Misión Cumplida'
+                  : 'Mission Accomplished'}
+              </span>
               <Sparkles className="w-3 h-3 text-amber-300" />
             </>
           ) : (
             <>
               <ShieldAlert className="w-3 h-3 text-red-300" />
-              <span>Desafío Interrumpido</span>
+              <span>{language === 'es' ? 'Desafío Interrumpido' : 'Challenge Paused'}</span>
             </>
           )}
         </motion.div>
@@ -121,14 +144,10 @@ export const ResultModal: React.FC<ResultModalProps> = ({
             won ? 'text-amber-200 drop-shadow-[0_2px_8px_rgba(251,191,36,0.45)]' : 'text-red-200'
           }`}
         >
-          {won
-            ? isGrandFinale
-              ? '¡Todos los Santuarios Protegidos!'
-              : '¡Santuario Superado con Éxito!'
-            : '¡Intento Terminado!'}
+          {headline}
         </motion.h3>
 
-        {/* Message Box */}
+        {/* Message Box + Repeat Audio */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -142,7 +161,9 @@ export const ResultModal: React.FC<ResultModalProps> = ({
           <p>{message}</p>
           {!won && (
             <p className="mt-2 text-amber-300 font-semibold font-pixel text-[10px]">
-              Oportunidades restantes: {attemptsLeft} de 3
+              {language === 'es'
+                ? `Oportunidades restantes: ${attemptsLeft} de 3`
+                : `Attempts left: ${attemptsLeft} of 3`}
             </p>
           )}
         </motion.div>
@@ -165,7 +186,13 @@ export const ResultModal: React.FC<ResultModalProps> = ({
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>
-                {isGrandFinale ? 'Ver Gran Celebración Final 🏆' : 'Continuar al Mapa de Escenarios ▶'}
+                {isGrandFinale
+                  ? language === 'es'
+                    ? 'Ver Gran Celebración Final 🏆'
+                    : 'View Grand Final Celebration 🏆'
+                  : language === 'es'
+                  ? 'Continuar al Mapa de Escenarios ▶'
+                  : 'Continue to Stage Map ▶'}
               </span>
             </button>
           ) : (
@@ -179,7 +206,7 @@ export const ResultModal: React.FC<ResultModalProps> = ({
                 className="btn-pixel btn-pixel-gold card-shimmer w-full py-3.5 text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-lg"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Volver a intentar nivel</span>
+                <span>{language === 'es' ? 'Volver a intentar nivel' : 'Retry stage'}</span>
               </button>
 
               <button
@@ -191,7 +218,7 @@ export const ResultModal: React.FC<ResultModalProps> = ({
                 className="flex items-center justify-center gap-2 py-2 text-xs text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Volver a escenarios</span>
+                <span>{language === 'es' ? 'Volver a escenarios' : 'Back to stages'}</span>
               </button>
             </>
           )}

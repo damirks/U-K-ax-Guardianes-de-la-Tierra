@@ -4,8 +4,6 @@ import {
   Instagram,
   Facebook,
   RotateCcw,
-  Volume2,
-  VolumeX,
   GraduationCap,
   Lock,
   CheckCircle2,
@@ -20,10 +18,11 @@ import {
   X,
   AlertTriangle,
 } from 'lucide-react';
-import { LevelConfig, PlayerProfile } from '../types';
+import { LevelConfig, NarrationLang, PlayerProfile } from '../types';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { soundService } from '../services/sound';
 import { NPCAvatar } from './NPCAvatar';
+import { AudioToolbarControls } from './AudioToolbarControls';
 
 interface MapSelectScreenProps {
   levels: LevelConfig[];
@@ -35,8 +34,13 @@ interface MapSelectScreenProps {
   onResetProgress: () => void;
   onSelectLevel: (levelIndex: number) => void;
   onStartQuiz: () => void;
+  onReturnHome: () => void;
   isMuted: boolean;
   onToggleMute: () => void;
+  language: NarrationLang;
+  onChangeLanguage: (lang: NarrationLang) => void;
+  musicVolume: number;
+  onChangeMusicVolume: (volume: number) => void;
 }
 
 const AVATAR_OPTIONS = ['🧑🏽‍🌾', '🧝🏽', '🧑🏽', '👩🏽‍🌾', '🧒🏽', '🐆'];
@@ -45,37 +49,58 @@ const MAYAN_NPC_QUOTES = [
   {
     quote:
       "¡Bix a beel, noble Guardián! Cada palabra que aprendes en maaya t'aan mantiene encendido el fuego sagrado de nuestros abuelos.",
+    quoteEn:
+      "Bix a beel, noble Guardian! Every word you learn in maaya t'aan keeps the sacred wisdom of our ancestors alive.",
     tag: 'Lengua Maya',
+    tagEn: 'Maya Language',
   },
   {
     quote:
       "La Madre Tierra (Lu'um) no nos pertenece; nosotros pertenecemos a ella. Cuidar cada rincón del monte (K'áax) es honrar la vida.",
-    tag: 'Cuidado de Lu’um',
+    quoteEn:
+      "Mother Earth (Lu'um) does not belong to us; we belong to her. Protecting every corner of the forest (K'áax) honors life.",
+    tag: "Cuidado de Lu'um",
+    tagEn: "Care for Lu'um",
   },
   {
     quote:
       "El agua (Ja') de los cenotes es la sangre del Mayab. Protege los ríos para que los peces (kay) naden en aguas limpias.",
+    quoteEn:
+      "The water (Ja') of the cenotes is the lifeblood of Mayab. Protect our rivers so fish (kay) swim in crystal waters.",
     tag: "Protección del Ja'",
+    tagEn: "Protecting Ja'",
   },
   {
     quote:
       "Sembrar un árbol (Che') es dar tributo a la sagrada Ceiba (Ya'ax che'), el árbol cósmico que sostiene el cielo y la tierra.",
+    quoteEn:
+      "Planting a tree (Che') honors the sacred Ceiba (Ya'ax che'), the cosmic tree connecting sky and earth.",
     tag: 'Reforestación',
+    tagEn: 'Reforestation',
   },
   {
     quote:
       "El jaguar (Báalam) y las especies del K'áax son nuestros hermanos. Cuidar su hábitat es preservar el equilibrio del mundo.",
+    quoteEn:
+      "The jaguar (Báalam) and forest wildlife are our kin. Protecting their habitat keeps nature in balance.",
     tag: 'Fauna del Monte',
+    tagEn: 'Forest Wildlife',
   },
   {
     quote:
       "El maaya t'aan nació del viento (iik'), del trueno (cháak) y del canto de las aves (ch'íich'). ¡Pronúncialo con orgullo!",
+    quoteEn:
+      "Maaya t'aan was born from the wind (iik'), thunder (cháak), and birdsong (ch'íich'). Speak it with pride!",
     tag: 'Voz Ancestral',
+    tagEn: 'Ancestral Voice',
   },
   {
     quote:
       "¡Ko'one'ex! Avanza con valentía por los 9 santuarios. Con cada reto superado, la selva recupera su esplendor.",
+    quoteEn:
+      "Ko'one'ex! Step boldly through all 9 sanctuaries. With every challenge won, the jungle blooms anew.",
     tag: 'Ánimo de Guardián',
+    tagEn: 'Guardian Spirit',
   },
 ];
 
@@ -89,8 +114,13 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
   onResetProgress,
   onSelectLevel,
   onStartQuiz,
+  onReturnHome,
   isMuted,
   onToggleMute,
+  language,
+  onChangeLanguage,
+  musicVolume,
+  onChangeMusicVolume,
 }) => {
   const [activeTab, setActiveTab] = useState<0 | 1 | 2>(0);
   const [showContact, setShowContact] = useState(false);
@@ -136,12 +166,16 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
     };
   }, []);
 
+  const currentQuote = MAYAN_NPC_QUOTES[quoteIndex];
+  const currentQuoteText = language === 'es' ? currentQuote.quote : currentQuote.quoteEn;
+
   const handleNextQuote = () => {
     soundService.playClick();
-    setQuoteIndex((prev) => (prev + 1) % MAYAN_NPC_QUOTES.length);
+    const nextIdx = (quoteIndex + 1) % MAYAN_NPC_QUOTES.length;
+    setQuoteIndex(nextIdx);
     setIsSpeaking(true);
     if (speakTimeoutRef.current) window.clearTimeout(speakTimeoutRef.current);
-    speakTimeoutRef.current = window.setTimeout(() => setIsSpeaking(false), 600);
+    speakTimeoutRef.current = window.setTimeout(() => setIsSpeaking(false), 750);
   };
 
   const isLevelUnlocked = (idx: number) => {
@@ -167,8 +201,6 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
     });
     setIsEditingProfile(false);
   };
-
-  const currentQuote = MAYAN_NPC_QUOTES[quoteIndex];
 
   return (
     <div
@@ -225,7 +257,7 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
       {/* ======================================================================
           3-ZONE NAVIGATION HEADER BAR
           ====================================================================== */}
-      <header className="relative z-10 w-full max-w-6xl flex items-center justify-between gap-2 pb-3 mb-4 border-b border-emerald-800/50">
+      <header className="relative z-20 w-full max-w-6xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pb-3 mb-4 border-b border-emerald-800/50">
         {/* Left: Brand & Sanctuary Subtitle */}
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-amber-600 p-0.5 shadow-md shrink-0">
@@ -257,8 +289,8 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
           <span className="text-[10px] font-mono font-bold text-amber-300">{progressPct}%</span>
         </div>
 
-        {/* Right: Single-line Utility Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Right: Single-line Utility Controls + Return Home + ES/EN + Music Volume */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 ml-auto">
           <button
             type="button"
             onClick={() => {
@@ -268,7 +300,7 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
             className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900/85 border border-amber-500/45 text-amber-200 hover:border-amber-400 hover:bg-slate-800 transition-colors text-xs font-heading font-bold whitespace-nowrap cursor-pointer min-h-[38px]"
           >
             <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="hidden sm:inline">Contacto</span>
+            <span className="hidden xl:inline">{language === 'es' ? 'Contacto' : 'Contact'}</span>
           </button>
 
           <button
@@ -278,26 +310,24 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
               setShowAchievementsModal(true);
             }}
             className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/75 text-amber-200 hover:bg-amber-500/25 transition-all text-xs font-pixel whitespace-nowrap cursor-pointer min-h-[38px]"
-            title="Sagrario de Logros de Guardián"
+            title={language === 'es' ? 'Sagrario de Logros de Guardián' : 'Guardian Achievements'}
           >
             <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="text-[10px] sm:text-xs font-bold">
+            <span className="text-[10px] sm:text-xs font-bold tabular-nums">
               {unlockedAchievements.length}/{ACHIEVEMENTS.length}
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={isMuted ? 'Activar sonido' : 'Silenciar sonido'}
-            className="p-2 rounded-xl bg-slate-900/85 border border-emerald-500/45 text-amber-300 hover:border-amber-400 transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center"
-          >
-            {isMuted ? (
-              <VolumeX className="w-4 h-4 text-red-400" />
-            ) : (
-              <Volume2 className="w-4 h-4 text-amber-300" />
-            )}
-          </button>
+          <AudioToolbarControls
+            language={language}
+            onChangeLanguage={onChangeLanguage}
+            musicVolume={musicVolume}
+            onChangeMusicVolume={onChangeMusicVolume}
+            isMuted={isMuted}
+            onToggleMute={onToggleMute}
+            onReturnHome={onReturnHome}
+            compact
+          />
         </div>
       </header>
 
@@ -506,28 +536,32 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
                 <div className="flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span className="font-pixel text-[9px] sm:text-[10px] text-amber-300 uppercase tracking-wider">
-                    Guía Ancestral Maya
+                    {language === 'es' ? 'Guía Ancestral Maya' : 'Ancestral Mayan Guide'}
                   </span>
                 </div>
                 <span className="text-[10px] font-semibold text-emerald-200 px-2.5 py-0.5 rounded-md bg-emerald-950/90 border border-emerald-500/40 whitespace-nowrap">
-                  {currentQuote.tag}
+                  {language === 'es' ? currentQuote.tag : currentQuote.tagEn}
                 </span>
               </div>
 
               <p className="text-xs sm:text-sm text-slate-100 font-heading font-medium leading-relaxed">
-                "{currentQuote.quote}"
+                "{currentQuoteText}"
               </p>
 
               <div className="flex items-center justify-between text-[11px] text-amber-300/85 pt-2 border-t border-emerald-500/20 gap-2 flex-wrap">
                 <span className="flex items-center gap-1">
                   <MessageSquare className="w-3 h-3 text-amber-400" />
                   <span>
-                    Consejo {quoteIndex + 1}/{MAYAN_NPC_QUOTES.length}
+                    {language === 'es'
+                      ? `Consejo ${quoteIndex + 1}/${MAYAN_NPC_QUOTES.length}`
+                      : `Tip ${quoteIndex + 1}/${MAYAN_NPC_QUOTES.length}`}
                   </span>
                 </span>
                 <span className="flex items-center gap-1 text-amber-300 font-bold">
                   <RefreshCw className="w-3 h-3 text-amber-400 group-hover:rotate-180 transition-transform duration-500" />
-                  <span>Toca para otro consejo</span>
+                  <span className="hidden sm:inline">
+                    {language === 'es' ? 'Toca para otro consejo' : 'Tap for next tip'}
+                  </span>
                 </span>
               </div>
             </div>
@@ -671,28 +705,40 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
                   <div className="flex-1">
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <h3 className="font-heading font-extrabold text-base text-amber-200 group-hover:text-amber-100 truncate">
-                        {lvl.name}
+                        {language === 'es' ? lvl.name : lvl.nameEn}
                       </h3>
                       <span className="text-lg shrink-0" aria-hidden="true">
                         {lvl.icon}
                       </span>
                     </div>
                     <p className="font-heading font-bold text-xs text-emerald-400 mb-1">
-                      {lvl.minigame}
+                      {language === 'es' ? lvl.minigame : lvl.minigameEn}
                     </p>
                     <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
-                      {lvl.tagline}
+                      {language === 'es' ? lvl.tagline : lvl.taglineEn}
                     </p>
                   </div>
 
                   {/* Action Footer */}
                   <div className="mt-3 pt-2.5 border-t border-emerald-800/40 flex items-center justify-between text-xs">
-                    <span className="text-[11px] text-slate-400 truncate">
-                      {lvl.vocab.length} palabras mayas
+                    <span className="text-[11px] text-slate-400 truncate flex items-center gap-1.5">
+                      <span>{lvl.companion.name}</span>
+                      <span>·</span>
+                      <span>
+                        {lvl.vocab.length} {language === 'es' ? 'palabras' : 'words'}
+                      </span>
                     </span>
                     {unlocked && (
                       <span className="px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 group-hover:from-emerald-400 group-hover:to-teal-500 text-slate-950 font-bold text-xs shadow-md transition-all flex items-center gap-1 whitespace-nowrap">
-                        <span>{isDone ? 'Rejugar' : 'Entrar'}</span>
+                        <span>
+                          {isDone
+                            ? language === 'es'
+                              ? 'Rejugar'
+                              : 'Replay'
+                            : language === 'es'
+                            ? 'Entrar'
+                            : 'Play'}
+                        </span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </span>
                     )}

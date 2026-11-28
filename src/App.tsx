@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { GameScreen, LevelConfig, PlayerProfile, VocabWord, Achievement } from './types';
+import { GameScreen, NarrationLang, PlayerProfile, VocabWord, Achievement } from './types';
 import { LEVELS } from './data/levels';
 import { ACHIEVEMENTS } from './data/achievements';
 import { soundService } from './services/sound';
@@ -8,6 +8,7 @@ import { TitleScreen } from './components/TitleScreen';
 import { MapSelectScreen } from './components/MapSelectScreen';
 import { LevelIntroModal } from './components/LevelIntroModal';
 import { GameHUD } from './components/GameHUD';
+import { WalkingCompanion } from './components/WalkingCompanion';
 import { CanoaGame } from './components/minigames/CanoaGame';
 import { ClasificaGame } from './components/minigames/ClasificaGame';
 import { SiembraGame } from './components/minigames/SiembraGame';
@@ -26,6 +27,15 @@ import { ParticleBurst } from './components/ParticleBurst';
 export default function App() {
   const [screen, setScreen] = useState<GameScreen>('TITLE');
   const [isMuted, setIsMuted] = useState(false);
+  const [language, setLanguage] = useState<NarrationLang>(() => {
+    try {
+      const saved = localStorage.getItem('ukaax-lang');
+      return saved === 'en' ? 'en' : 'es';
+    } catch {
+      return 'es';
+    }
+  });
+  const [musicVolume, setMusicVolume] = useState<number>(() => soundService.getMusicVolume());
 
   // Persistence state
   const [completed, setCompleted] = useState<Record<string, boolean>>(() => {
@@ -135,6 +145,35 @@ export default function App() {
     setAllGlossary([]);
     setScreen('TITLE');
   };
+
+  // Language switcher (ES / EN)
+  const handleChangeLanguage = useCallback((nextLang: NarrationLang) => {
+    setLanguage(nextLang);
+    try {
+      localStorage.setItem('ukaax-lang', nextLang);
+    } catch {}
+  }, []);
+
+  // Continuous background music volume slider (0..1)
+  const handleChangeMusicVolume = useCallback(
+    (vol: number) => {
+      const applied = soundService.setMusicVolume(vol);
+      setMusicVolume(applied);
+      if (applied > 0 && isMuted) {
+        soundService.setMuted(false);
+        setIsMuted(false);
+      }
+    },
+    [isMuted]
+  );
+
+  // Return cleanly to Title Screen without interrupting Ecos del Mayab or losing progress
+  const handleReturnHome = useCallback(() => {
+    setShowIntroModal(false);
+    setShowVocabModal(false);
+    setResultModalData(null);
+    setScreen('TITLE');
+  }, []);
 
   // Sound toggle
   const handleToggleMute = () => {
@@ -250,7 +289,10 @@ export default function App() {
 
     setResultModalData({
       won: true,
-      message: `¡Excelente trabajo, ${playerProfile.name || 'Guardián'}! Has superado ${currentLevel.name} y protegido la naturaleza.`,
+      message:
+        language === 'es'
+          ? `¡Excelente trabajo, ${playerProfile.name || 'Guardián'}! Has superado ${currentLevel.name} y protegido la naturaleza.`
+          : `Great job, ${playerProfile.name || 'Guardian'}! You completed ${currentLevel.nameEn} and protected nature.`,
     });
   };
 
@@ -316,7 +358,7 @@ export default function App() {
           <span className="text-3xl filter drop-shadow">{achievementToast.icon}</span>
           <div className="flex flex-col text-left">
             <span className="text-[9px] uppercase font-bold tracking-widest text-amber-950/80">
-              🏆 ¡Nuevo Logro de Guardián!
+              {language === 'es' ? '🏆 ¡Nuevo Logro de Guardián!' : '🏆 New Guardian Achievement!'}
             </span>
             <span className="text-xs sm:text-sm font-black text-amber-950">
               {achievementToast.title} · {achievementToast.mayaName}
@@ -372,8 +414,13 @@ export default function App() {
                 unlockAchievement('sabio_mayatets');
                 setScreen('MAYATETS_QUIZ');
               }}
+              onReturnHome={handleReturnHome}
               isMuted={isMuted}
               onToggleMute={handleToggleMute}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
+              musicVolume={musicVolume}
+              onChangeMusicVolume={handleChangeMusicVolume}
             />
           </motion.div>
         )}
@@ -400,93 +447,108 @@ export default function App() {
               attemptsLeft={Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0))}
               unlockedWords={activeUnlockedWords}
               onBackToSelect={() => setScreen('MAP_SELECT')}
+              onReturnHome={handleReturnHome}
               isMuted={isMuted}
               onToggleMute={handleToggleMute}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
+              musicVolume={musicVolume}
+              onChangeMusicVolume={handleChangeMusicVolume}
             />
 
-            {/* Dedicated Minigame Play Area Viewport */}
-            <div className="w-full flex-1 flex flex-col items-center justify-center my-auto">
-              {currentLevel.type === 'rio' && (
-                <CanoaGame
-                  key={gameKey}
-                  level={currentLevel}
-                  onSuccess={handleMinigameSuccess}
-                  onFailure={handleMinigameFailure}
-                  onUpdateStats={handleUpdateStats}
-                />
-              )}
-              {currentLevel.type === 'clasifica' && (
-                <ClasificaGame
-                  key={gameKey}
-                  level={currentLevel}
-                  onSuccess={handleMinigameSuccess}
-                  onFailure={handleMinigameFailure}
-                  onUpdateStats={handleUpdateStats}
-                />
-              )}
-              {currentLevel.type === 'siembra' && (
-                <SiembraGame
-                  key={gameKey}
-                  level={currentLevel}
-                  onSuccess={handleMinigameSuccess}
-                  onFailure={handleMinigameFailure}
-                  onUpdateStats={handleUpdateStats}
-                />
-              )}
-              {currentLevel.type === 'gotas' && (
-                <CadaGotaCuentaGame
-                  key={gameKey}
-                  level={currentLevel}
-                  onSuccess={handleMinigameSuccess}
-                  onFailure={handleMinigameFailure}
-                  onUpdateStats={handleUpdateStats}
-                />
-              )}
-              {currentLevel.type === 'rescate' && (
-                <RescateGame
-                  key={gameKey}
-                  level={currentLevel}
-                  onSuccess={handleMinigameSuccess}
-                  onFailure={handleMinigameFailure}
-                  onUpdateStats={handleUpdateStats}
-                />
-              )}
-              {currentLevel.type === 'memory' && (
-                <MemoriaGame
-                  key={gameKey}
-                  level={currentLevel}
-                  onSuccess={handleMinigameSuccess}
-                  onFailure={handleMinigameFailure}
-                  onUpdateStats={handleUpdateStats}
-                />
-              )}
-              {currentLevel.type === 'spell' && (
-                <ConstruyeGame
-                  key={gameKey}
-                  level={currentLevel}
-                  onSuccess={handleMinigameSuccess}
-                  onFailure={handleMinigameFailure}
-                  onUpdateStats={handleUpdateStats}
-                />
-              )}
-              {currentLevel.type === 'market' && (
-                <MercadoGame
-                  key={gameKey}
-                  level={currentLevel}
-                  onSuccess={handleMinigameSuccess}
-                  onFailure={handleMinigameFailure}
-                  onUpdateStats={handleUpdateStats}
-                />
-              )}
-              {currentLevel.type === 'temple' && (
-                <TemploGame
-                  key={gameKey}
-                  level={currentLevel}
-                  onSuccess={handleMinigameSuccess}
-                  onFailure={handleMinigameFailure}
-                  onUpdateStats={handleUpdateStats}
-                />
-              )}
+            {/* Dedicated Minigame + Side Companion Layout (2-column on PC/wide preview >= 900px, stacked full-width on Mobile) */}
+            <div className="w-full max-w-4xl min-[900px]:max-w-[1220px] flex-1 flex flex-col min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_248px] lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] items-center min-[900px]:items-start gap-2.5 min-[900px]:gap-4 my-auto">
+              <div className="w-full min-w-0 flex flex-col items-center justify-center">
+                {currentLevel.type === 'rio' && (
+                  <CanoaGame
+                    key={gameKey}
+                    level={currentLevel}
+                    onSuccess={handleMinigameSuccess}
+                    onFailure={handleMinigameFailure}
+                    onUpdateStats={handleUpdateStats}
+                  />
+                )}
+                {currentLevel.type === 'clasifica' && (
+                  <ClasificaGame
+                    key={gameKey}
+                    level={currentLevel}
+                    onSuccess={handleMinigameSuccess}
+                    onFailure={handleMinigameFailure}
+                    onUpdateStats={handleUpdateStats}
+                  />
+                )}
+                {currentLevel.type === 'siembra' && (
+                  <SiembraGame
+                    key={gameKey}
+                    level={currentLevel}
+                    onSuccess={handleMinigameSuccess}
+                    onFailure={handleMinigameFailure}
+                    onUpdateStats={handleUpdateStats}
+                  />
+                )}
+                {currentLevel.type === 'gotas' && (
+                  <CadaGotaCuentaGame
+                    key={gameKey}
+                    level={currentLevel}
+                    onSuccess={handleMinigameSuccess}
+                    onFailure={handleMinigameFailure}
+                    onUpdateStats={handleUpdateStats}
+                  />
+                )}
+                {currentLevel.type === 'rescate' && (
+                  <RescateGame
+                    key={gameKey}
+                    level={currentLevel}
+                    onSuccess={handleMinigameSuccess}
+                    onFailure={handleMinigameFailure}
+                    onUpdateStats={handleUpdateStats}
+                  />
+                )}
+                {currentLevel.type === 'memory' && (
+                  <MemoriaGame
+                    key={gameKey}
+                    level={currentLevel}
+                    onSuccess={handleMinigameSuccess}
+                    onFailure={handleMinigameFailure}
+                    onUpdateStats={handleUpdateStats}
+                  />
+                )}
+                {currentLevel.type === 'spell' && (
+                  <ConstruyeGame
+                    key={gameKey}
+                    level={currentLevel}
+                    onSuccess={handleMinigameSuccess}
+                    onFailure={handleMinigameFailure}
+                    onUpdateStats={handleUpdateStats}
+                  />
+                )}
+                {currentLevel.type === 'market' && (
+                  <MercadoGame
+                    key={gameKey}
+                    level={currentLevel}
+                    onSuccess={handleMinigameSuccess}
+                    onFailure={handleMinigameFailure}
+                    onUpdateStats={handleUpdateStats}
+                  />
+                )}
+                {currentLevel.type === 'temple' && (
+                  <TemploGame
+                    key={gameKey}
+                    level={currentLevel}
+                    onSuccess={handleMinigameSuccess}
+                    onFailure={handleMinigameFailure}
+                    onUpdateStats={handleUpdateStats}
+                  />
+                )}
+              </div>
+
+              {/* Walking Chibi Companion & Tips (Right Side Panel on PC, Full-width Compact Card on Mobile) */}
+              <WalkingCompanion
+                companion={currentLevel.companion}
+                language={language}
+                variant="stage"
+                className="min-[900px]:sticky min-[900px]:top-3"
+              />
             </div>
 
             {/* Vocab Question Modal on Losing Lives */}
@@ -496,6 +558,7 @@ export default function App() {
                 levelVocab={currentLevel.vocab}
                 failureReason={failureMessage}
                 attemptsLeft={Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0))}
+                language={language}
                 onContinue={(newWord) => {
                   setShowVocabModal(false);
                   if (newWord) {
@@ -514,7 +577,11 @@ export default function App() {
                   } else {
                     setResultModalData({
                       won: false,
-                      message: failureMessage || 'Has agotado tus 3 oportunidades en este santuario.',
+                      message:
+                        failureMessage ||
+                        (language === 'es'
+                          ? 'Has agotado tus 3 oportunidades en este santuario.'
+                          : 'You have used all 3 attempts in this sanctuary.'),
                     });
                   }
                 }}
@@ -532,6 +599,7 @@ export default function App() {
                 message={resultModalData.message}
                 attemptsLeft={Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0))}
                 isGrandFinale={isGrandFinale}
+                language={language}
                 onRetry={() => {
                   setResultModalData(null);
                   setGameKey((k) => k + 1);
@@ -563,7 +631,16 @@ export default function App() {
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             className="w-full"
           >
-            <MayaTetsQuiz onBack={() => setScreen('MAP_SELECT')} />
+            <MayaTetsQuiz
+              onBack={() => setScreen('MAP_SELECT')}
+              onReturnHome={handleReturnHome}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
+              musicVolume={musicVolume}
+              onChangeMusicVolume={handleChangeMusicVolume}
+              isMuted={isMuted}
+              onToggleMute={handleToggleMute}
+            />
           </motion.div>
         )}
 
@@ -581,7 +658,9 @@ export default function App() {
               playerName={playerProfile.name}
               totalLevels={LEVELS.length}
               allGlossary={allGlossary}
+              language={language}
               onRestart={() => setScreen('MAP_SELECT')}
+              onReturnHome={handleReturnHome}
             />
           </motion.div>
         )}
@@ -591,6 +670,8 @@ export default function App() {
       {showIntroModal && currentLevel && (
         <LevelIntroModal
           level={currentLevel}
+          language={language}
+          onChangeLanguage={handleChangeLanguage}
           onStart={handleStartMinigameNow}
           onBack={() => setShowIntroModal(false)}
         />

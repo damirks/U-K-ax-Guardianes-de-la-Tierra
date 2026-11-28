@@ -4,20 +4,41 @@ export const LEVELS: LevelConfig[] = [
   {
     id: "casa",
     name: "Cheém (Río Sagrado)",
+    nameEn: "Cheém (Sacred River)",
     icon: "⛵",
     minigame: "Cheém: Aventura sobre el agua",
+    minigameEn: "Cheém: River Cleanup Adventure",
     type: "rio",
     resIcon: "🌊",
     tagline: "Navega en tu Cheém maya tradicional y recolecta residuos para purificar el río sagrado",
+    taglineEn: "Sail your traditional Mayan Cheém canoe and collect waste to purify the sacred river",
     vocab: [
-      { maya: "cheém", es: "canoa / barco", img: "⛵" },
-      { maya: "kay", es: "pez", img: "🐟" },
-      { maya: "ja'", es: "agua", img: "💧" },
-      { maya: "otoch", es: "casa", img: "🏠" },
-      { maya: "k'iin", es: "sol / día", img: "☀️" }
+      { maya: "cheém", es: "canoa / barco", en: "canoe / boat", img: "⛵" },
+      { maya: "kay", es: "pez", en: "fish", img: "🐟" },
+      { maya: "ja'", es: "agua", en: "water", img: "💧" },
+      { maya: "otoch", es: "casa", en: "house", img: "🏠" },
+      { maya: "k'iin", es: "sol / día", en: "sun / day", img: "☀️" }
     ],
     hint: "Mueve tu Cheém por el río en las 4 direcciones (flechas, WASD o botones táctiles) y atrapa los residuos. ¡Cuidado! Si atrapas a un pez sagrado (kay) pierdes una vida.",
+    hintEn: "Steer your Cheém across the river in all 4 directions (arrow keys, WASD, or touch controls) to catch floating trash. Watch out! Catching a sacred fish (kay) costs one life.",
     art: "./assets/aistudio/CHEEM__Aventura_sobre_el_agua_e41c5e12.png",
+    companion: {
+      id: "guerrero-rio",
+      name: "Kaanbal",
+      roleEs: "Guerrero del Río Sagrado",
+      roleEn: "Sacred River Warrior",
+      sprite: "./assets/aistudio/Guerrero_maya_chibi_con_plumas_verdes_dc367399.png",
+      tipsEs: [
+        "Mantente en el centro del río para reaccionar rápido hacia cualquier orilla.",
+        "Cuando veas un pez (kay) acercándose, frena o cambia de carril para no perder corazones.",
+        "Prioriza las botellas y bolsas más cercanas al borde antes de que escapen corriente abajo."
+      ],
+      tipsEn: [
+        "Stay near the center of the river so you can steer quickly toward either bank.",
+        "When a sacred fish (kay) swims nearby, switch lanes right away to protect your hearts.",
+        "Catch bottles and bags drifting near the edge before the current carries them away."
+      ]
+    },
     palette: {
       primary: "#0284c7",
       secondary: "#38bdf8",
@@ -28,20 +49,41 @@ export const LEVELS: LevelConfig[] = [
   {
     id: "escuela",
     name: "La Escuela",
+    nameEn: "The School",
     icon: "🏫",
     minigame: "Clasifica la basura",
+    minigameEn: "Sort the Waste",
     type: "clasifica",
     resIcon: "♻️",
     tagline: "Aprende la clasificación ambiental de residuos de México",
+    taglineEn: "Learn environmental waste sorting to keep the schoolyard clean",
     vocab: [
-      { maya: "ja'as", es: "plátano", img: "🍌" },
-      { maya: "janal", es: "comida, alimento", img: "🥬" },
-      { maya: "ju'un", es: "papel", img: "📰" },
-      { maya: "ja'", es: "agua", img: "💧" },
-      { maya: "che'", es: "árbol, madera", img: "🪵" }
+      { maya: "ja'as", es: "plátano", en: "banana", img: "🍌" },
+      { maya: "janal", es: "comida, alimento", en: "food", img: "🥬" },
+      { maya: "ju'un", es: "papel", en: "paper", img: "📰" },
+      { maya: "ja'", es: "agua", en: "water", img: "💧" },
+      { maya: "che'", es: "árbol, madera", en: "tree, wood", img: "🪵" }
     ],
     hint: "Toca un residuo que cae en el patio escolar y luego pulsa su contenedor correspondiente: Orgánico, Inorgánico o Peligroso.",
+    hintEn: "Tap a falling waste item in the schoolyard and then tap its matching bin: Organic, Inorganic, or Hazardous.",
     art: "./assets/escenarios/escuela.png",
+    companion: {
+      id: "guardiana-saber",
+      name: "Nikté",
+      roleEs: "Guardiana del Saber",
+      roleEn: "Keeper of Knowledge",
+      sprite: "./assets/aistudio/Chica_maya_pixel_art_con_bast_n_m_gico_15fe3158.png",
+      tipsEs: [
+        "Restos de fruta, hojas y comida siempre van en el contenedor verde de Orgánico.",
+        "Pilas, aceites y medicinas caducadas son Peligrosos: llévalos siempre al contenedor rojo.",
+        "Plásticos, vidrio, cartón y papel limpio van en el contenedor azul de Inorgánico."
+      ],
+      tipsEn: [
+        "Fruit peels, leaves, and food scraps always belong in the green Organic bin.",
+        "Batteries, motor oil, and expired medicine are Hazardous: place them in the red bin.",
+        "Plastic, glass, cardboard, and paper belong in the blue Inorganic bin."
+      ]
+    },
     palette: {
       primary: "#0284c7",
       secondary: "#0d9488",
@@ -52,19 +94,40 @@ export const LEVELS: LevelConfig[] = [
   {
     id: "parque",
     name: "El Campo",
+    nameEn: "The Sacred Field",
     icon: "🌳",
     minigame: "Siembra en el campo",
+    minigameEn: "Plant the Field",
     type: "siembra",
     resIcon: "🌱",
     tagline: "Reforesta las parcelas dañadas y devuelve la vida a la tierra",
+    taglineEn: "Reforest damaged plots and restore life to Mother Earth",
     vocab: [
-      { maya: "che'", es: "árbol, madera", img: "🌳" },
-      { maya: "ya'ax che'", es: "ceiba (árbol sagrado)", img: "🌳" },
-      { maya: "lu'um", es: "tierra", img: "🟫" },
-      { maya: "iik'", es: "aire / viento", img: "💨" }
+      { maya: "che'", es: "árbol, madera", en: "tree, wood", img: "🌳" },
+      { maya: "ya'ax che'", es: "ceiba (árbol sagrado)", en: "ceiba (sacred tree)", img: "🌳" },
+      { maya: "lu'um", es: "tierra", en: "earth / soil", img: "🟫" },
+      { maya: "iik'", es: "aire / viento", en: "air / wind", img: "💨" }
     ],
     hint: "Siembra en los cuadros de suelo fértil dentro del cercado cuando se ilumine una estrella ⭐. Completa las 3 misiones de siembra.",
+    hintEn: "Plant inside the fenced fertile soil squares whenever a star ⭐ lights up. Complete all 3 planting missions.",
     art: "./assets/escenarios/parque.png",
+    companion: {
+      id: "venado-campo",
+      name: "Kéej",
+      roleEs: "Venado del Monte",
+      roleEn: "Guardian Forest Deer",
+      sprite: "./assets/aistudio/Venado_aventurero_con_capa_turquesa_09aa3dc1.png",
+      tipsEs: [
+        "Observa atentamente la parcela iluminada con la estrella antes de tocar para no fallar.",
+        "No siembres fuera del suelo fértil o perderás una vida valiosa.",
+        "Cada ceiba (ya'ax che') que siembras purifica el aire y protege la tierra (lu'um)."
+      ],
+      tipsEn: [
+        "Look closely for the plot glowing with a star before tapping so you never miss.",
+        "Avoid planting outside the fertile plot area or you will lose a heart.",
+        "Every sacred ceiba (ya'ax che') you plant refreshes the air and heals the soil (lu'um)."
+      ]
+    },
     palette: {
       primary: "#16a34a",
       secondary: "#84cc16",
@@ -75,20 +138,41 @@ export const LEVELS: LevelConfig[] = [
   {
     id: "gotas",
     name: "La Na' Ecoahorradora",
+    nameEn: "The Eco-Saving Home",
     icon: "💧",
     minigame: "Cada gota cuenta",
+    minigameEn: "Every Drop Counts",
     type: "gotas",
     resIcon: "🏠",
     tagline: "Inspecciona la casa en corte transversal y protege el agua con decisiones responsables",
+    taglineEn: "Inspect the cutaway house and save water with smart daily decisions",
     vocab: [
-      { maya: "ja'", es: "agua", img: "💧" },
-      { maya: "otoch", es: "casa / hogar", img: "🏠" },
-      { maya: "ch'a' ja'", es: "captar agua / lluvia", img: "🌧️" },
-      { maya: "utsil", es: "bueno / bondad", img: "✨" },
-      { maya: "lu'um", es: "tierra / suelo", img: "🟫" }
+      { maya: "ja'", es: "agua", en: "water", img: "💧" },
+      { maya: "otoch", es: "casa / hogar", en: "house / home", img: "🏠" },
+      { maya: "ch'a' ja'", es: "captar agua / lluvia", en: "collect rainwater", img: "🌧️" },
+      { maya: "utsil", es: "bueno / bondad", en: "goodness", img: "✨" },
+      { maya: "lu'um", es: "tierra / suelo", en: "earth / soil", img: "🟫" }
     ],
     hint: "Observa la vivienda en corte transversal e inspecciona las habitaciones (cocina, baño, patio, lavado y tuberías). Elige la mejor solución para ahorrar agua antes de que se agoten los 60 segundos.",
+    hintEn: "Inspect every room in the cutaway house (kitchen, bathroom, yard, laundry, and pipes). Pick the best water-saving solution before the 60-second timer runs out.",
     art: "./assets/aistudio/Insignia_Pixel_de_Casa_Ecoahorradora_bcd27be2.png",
+    companion: {
+      id: "defensora-agua",
+      name: "Itzel",
+      roleEs: "Defensora del Ja'",
+      roleEn: "Defender of Sacred Water",
+      sprite: "./assets/aistudio/Guerrera_maya_pixel_art_sonriente_6fa68130.png",
+      tipsEs: [
+        "Revisa primero las habitaciones con fugas activas o llaves abiertas para detener el desperdicio.",
+        "Reutilizar el agua de lluvia y cerrar la llave al enjabonarse siempre son las mejores opciones.",
+        "Vigila el reloj superior: resuelve cada cuarto con calma pero sin distraerte."
+      ],
+      tipsEn: [
+        "Check rooms with active leaks or running faucets first to stop water waste quickly.",
+        "Capturing rainwater and turning off taps while scrubbing are always winning choices.",
+        "Keep an eye on the top timer so you inspect every room with time to spare."
+      ]
+    },
     palette: {
       primary: "#0284c7",
       secondary: "#0ea5e9",
@@ -99,19 +183,40 @@ export const LEVELS: LevelConfig[] = [
   {
     id: "kaax",
     name: "El K'áax",
+    nameEn: "The K'áax Jungle",
     icon: "🌴",
     minigame: "Rescata la fauna de México",
+    minigameEn: "Rescue Mexican Wildlife",
     type: "rescate",
     resIcon: "🐆",
     tagline: "Explora la selva nocturna con tu linterna y salva a especies en peligro",
+    taglineEn: "Explore the night jungle with your lantern and save endangered species",
     vocab: [
-      { maya: "báalam", es: "jaguar", img: "🐆" },
-      { maya: "áak", es: "tortuga", img: "🐢" },
-      { maya: "kuuts", es: "pavo de monte", img: "🦃" },
-      { maya: "k'áax", es: "monte / selva", img: "🌴" }
+      { maya: "báalam", es: "jaguar", en: "jaguar", img: "🐆" },
+      { maya: "áak", es: "tortuga", en: "turtle", img: "🐢" },
+      { maya: "kuuts", es: "pavo de monte", en: "ocellated turkey", img: "🦃" },
+      { maya: "k'áax", es: "monte / selva", en: "jungle / forest", img: "🌴" }
     ],
     hint: "La selva está oscura. Mueve el haz de tu linterna (flechas, WASD o arrastra) para iluminar a los animales protegidos y rescatarlos antes de que se agote el tiempo.",
+    hintEn: "The jungle is dark. Aim your lantern beam (arrow keys, WASD, or drag) to illuminate endangered animals and rescue them before time runs out.",
     art: "./assets/escenarios/kaax.png",
+    companion: {
+      id: "jaguar-kaax",
+      name: "Báalam",
+      roleEs: "Jaguar Nocturno del K'áax",
+      roleEn: "Night Jaguar of K'áax",
+      sprite: "./assets/aistudio/Jaguar_aventurero_en_pixel_art_35fd8024.png",
+      tipsEs: [
+        "Barre la pantalla en zigzag con tu linterna para cubrir cada rincón oscuro de la selva.",
+        "En celular, desliza suavemente el dedo sobre el mapa nocturno para guiar la luz sin soltar.",
+        "Al iluminar un animal protegido, tócalo o mantén la luz firme sobre él para ponerlo a salvo."
+      ],
+      tipsEn: [
+        "Sweep your lantern in a smooth zigzag pattern to scan every dark corner of the jungle.",
+        "On mobile, drag your finger steadily across the night scene to aim the beam.",
+        "As soon as you spot a protected animal, tap or hold the beam steady to rescue it."
+      ]
+    },
     palette: {
       primary: "#065f46",
       secondary: "#047857",
@@ -122,29 +227,50 @@ export const LEVELS: LevelConfig[] = [
   {
     id: "memoria",
     name: "Memoria Maya",
+    nameEn: "Mayan Memory",
     icon: "🧠",
     minigame: "Pares de palabras",
+    minigameEn: "Word Pairs",
     type: "memory",
     resIcon: "🃏",
     tagline: "Descubre pares de glifos emparejando maya y español",
+    taglineEn: "Uncover carved glyph pairs by matching Maya words with their meanings",
     vocab: [
-      { maya: "ja'", es: "agua", img: "💧" },
-      { maya: "che'", es: "árbol, madera", img: "🌳" },
-      { maya: "k'iin", es: "sol, día", img: "☀️" },
-      { maya: "janal", es: "comida", img: "🍽️" },
-      { maya: "kéej", es: "venado", img: "🦌" },
-      { maya: "miis", es: "gato", img: "🐱" },
-      { maya: "kaan", es: "serpiente", img: "🐍" },
-      { maya: "nikte'", es: "flor", img: "🌸" },
-      { maya: "peek'", es: "perro", img: "🐶" },
-      { maya: "t'uut'", es: "loro", img: "🦜" },
-      { maya: "chéel", es: "arcoíris", img: "🌈" },
-      { maya: "otoch", es: "casa", img: "🏠" },
-      { maya: "kay", es: "pez", img: "🐟" },
-      { maya: "k'áak'", es: "fuego", img: "🔥" }
+      { maya: "ja'", es: "agua", en: "water", img: "💧" },
+      { maya: "che'", es: "árbol, madera", en: "tree, wood", img: "🌳" },
+      { maya: "k'iin", es: "sol, día", en: "sun, day", img: "☀️" },
+      { maya: "janal", es: "comida", en: "food", img: "🍽️" },
+      { maya: "kéej", es: "venado", en: "deer", img: "🦌" },
+      { maya: "miis", es: "gato", en: "cat", img: "🐱" },
+      { maya: "kaan", es: "serpiente", en: "snake", img: "🐍" },
+      { maya: "nikte'", es: "flor", en: "flower", img: "🌸" },
+      { maya: "peek'", es: "perro", en: "dog", img: "🐶" },
+      { maya: "t'uut'", es: "loro", en: "parrot", img: "🦜" },
+      { maya: "chéel", es: "arcoíris", en: "rainbow", img: "🌈" },
+      { maya: "otoch", es: "casa", en: "house", img: "🏠" },
+      { maya: "kay", es: "pez", en: "fish", img: "🐟" },
+      { maya: "k'áak'", es: "fuego", en: "fire", img: "🔥" }
     ],
     hint: "Voltea dos tarjetas de madera tallada por turno y empareja cada palabra maya con su traducción en español.",
+    hintEn: "Flip two carved wooden tiles per turn and match each Maya word with its meaning.",
     art: "./assets/escenarios/memoria.png",
+    companion: {
+      id: "sabia-glifos",
+      name: "Xunáan",
+      roleEs: "Sabia de los Glifos",
+      roleEn: "Elder of Sacred Glyphs",
+      sprite: "./assets/aistudio/Anciana_sabia_azteca_pixel_art_0eccf114.png",
+      tipsEs: [
+        "Comienza volteando tarjetas de las esquinas para memorizar rápido su ubicación.",
+        "Fíjate en los íconos y en los apóstrofes (') del maaya t'aan para recordar cada par.",
+        "Tómate un segundo para visualizar dónde estaba el significado antes de abrir la segunda carta."
+      ],
+      tipsEn: [
+        "Start by flipping corner tiles to build a clear mental map of the board.",
+        "Notice the icons and glottal apostrophes (') in Maya spelling to match pairs faster.",
+        "Pause for a moment to recall where the matching word appeared before your second flip."
+      ]
+    },
     palette: {
       primary: "#6d28d9",
       secondary: "#8b5cf6",
@@ -155,38 +281,59 @@ export const LEVELS: LevelConfig[] = [
   {
     id: "construye",
     name: "Construye la Palabra",
+    nameEn: "Build the Word",
     icon: "🔤",
     minigame: "Ordena las letras",
+    minigameEn: "Arrange the Letters",
     type: "spell",
     resIcon: "✏️",
     tagline: "Forma palabras en maaya t'aan ordenando sus glifos y glotalizaciones",
+    taglineEn: "Spell maaya t'aan words by ordering every letter and glottal mark",
     vocab: [
-      { maya: "che'", es: "árbol", img: "🌳" },
-      { maya: "ja'", es: "agua", img: "💧" },
-      { maya: "kéej", es: "venado", img: "🦌" },
-      { maya: "miis", es: "gato", img: "🐱" },
-      { maya: "kaan", es: "serpiente", img: "🐍" },
-      { maya: "báalam", es: "jaguar", img: "🐆" },
-      { maya: "kay", es: "pez", img: "🐟" },
-      { maya: "kuuts", es: "pavo de monte", img: "🦃" },
-      { maya: "áak", es: "tortuga", img: "🐢" },
-      { maya: "peek'", es: "perro", img: "🐶" },
-      { maya: "t'uut'", es: "loro", img: "🦜" },
-      { maya: "otoch", es: "casa", img: "🏠" },
-      { maya: "nikte'", es: "flor", img: "🌸" },
-      { maya: "chéel", es: "arcoíris", img: "🌈" },
-      { maya: "ixi'im", es: "maíz", img: "🌽" },
-      { maya: "ja'as", es: "plátano", img: "🍌" },
-      { maya: "kaab", es: "miel", img: "🍯" },
-      { maya: "k'úum", es: "calabaza", img: "🎃" },
-      { maya: "kuum", es: "olla de barro", img: "🏺" },
-      { maya: "iik", es: "chile", img: "🌶️" },
-      { maya: "síinik", es: "hormiga", img: "🐜" },
-      { maya: "k'iin", es: "sol", img: "☀️" },
-      { maya: "k'áak'", es: "fuego", img: "🔥" }
+      { maya: "che'", es: "árbol", en: "tree", img: "🌳" },
+      { maya: "ja'", es: "agua", en: "water", img: "💧" },
+      { maya: "kéej", es: "venado", en: "deer", img: "🦌" },
+      { maya: "miis", es: "gato", en: "cat", img: "🐱" },
+      { maya: "kaan", es: "serpiente", en: "snake", img: "🐍" },
+      { maya: "báalam", es: "jaguar", en: "jaguar", img: "🐆" },
+      { maya: "kay", es: "pez", en: "fish", img: "🐟" },
+      { maya: "kuuts", es: "pavo de monte", en: "turkey", img: "🦃" },
+      { maya: "áak", es: "tortuga", en: "turtle", img: "🐢" },
+      { maya: "peek'", es: "perro", en: "dog", img: "🐶" },
+      { maya: "t'uut'", es: "loro", en: "parrot", img: "🦜" },
+      { maya: "otoch", es: "casa", en: "house", img: "🏠" },
+      { maya: "nikte'", es: "flor", en: "flower", img: "🌸" },
+      { maya: "chéel", es: "arcoíris", en: "rainbow", img: "🌈" },
+      { maya: "ixi'im", es: "maíz", en: "corn", img: "🌽" },
+      { maya: "ja'as", es: "plátano", en: "banana", img: "🍌" },
+      { maya: "kaab", es: "miel", en: "honey", img: "🍯" },
+      { maya: "k'úum", es: "calabaza", en: "squash", img: "🎃" },
+      { maya: "kuum", es: "olla de barro", en: "clay pot", img: "🏺" },
+      { maya: "iik", es: "chile", en: "chili", img: "🌶️" },
+      { maya: "síinik", es: "hormiga", en: "ant", img: "🐜" },
+      { maya: "k'iin", es: "sol", en: "sun", img: "☀️" },
+      { maya: "k'áak'", es: "fuego", en: "fire", img: "🔥" }
     ],
     hint: "Toca las letras en el orden exacto para construir la palabra maya que corresponde a la ilustración.",
+    hintEn: "Tap the letter tiles in the exact order to spell the Maya word shown in the picture.",
     art: "./assets/escenarios/construye.png",
+    companion: {
+      id: "maestra-palabras",
+      name: "Aloom",
+      roleEs: "Guacamaya de la Palabra",
+      roleEn: "Macaw Word Weaver",
+      sprite: "./assets/aistudio/Ni_a_Guacamaya_de_Colores_Vibrantes_3b5b2a05.png",
+      tipsEs: [
+        "Pon mucha atención al apóstrofe (') y a las vocales con tilde: cambian el significado en maya.",
+        "Si te equivocas de ficha, tócala arriba para devolverla antes de validar la palabra.",
+        "Pronuncia cada sílaba en voz alta mientras armas la palabra para recordarla mejor."
+      ],
+      tipsEn: [
+        "Watch closely for the apostrophe (') and accented vowels—they are key to Maya spelling.",
+        "If you tap a wrong tile, tap it in the answer slot to remove it and try another letter.",
+        "Sound out each syllable aloud as you place the tiles to lock the word into memory."
+      ]
+    },
     palette: {
       primary: "#b45309",
       secondary: "#d97706",
@@ -197,23 +344,44 @@ export const LEVELS: LevelConfig[] = [
   {
     id: "mercado",
     name: "El Mercado Maya",
+    nameEn: "The Mayan Market",
     icon: "🧺",
     minigame: "Encuentra lo que piden",
+    minigameEn: "Fill the Market Orders",
     type: "market",
     resIcon: "🧺",
     tagline: "Atiende los pedidos de los marchantes en el bullicioso mercado tradicional",
+    taglineEn: "Serve villagers in the lively traditional Mayan market",
     vocab: [
-      { maya: "ja'as", es: "plátano", img: "🍌" },
-      { maya: "ixi'im", es: "maíz", img: "🌽" },
-      { maya: "k'úum", es: "calabaza", img: "🎃" },
-      { maya: "iik", es: "chile", img: "🌶️" },
-      { maya: "kaab", es: "miel", img: "🍯" },
-      { maya: "kay", es: "pescado", img: "🐟" },
-      { maya: "kuum", es: "olla de barro", img: "🏺" },
-      { maya: "nikte'", es: "flor", img: "🌸" }
+      { maya: "ja'as", es: "plátano", en: "banana", img: "🍌" },
+      { maya: "ixi'im", es: "maíz", en: "corn", img: "🌽" },
+      { maya: "k'úum", es: "calabaza", en: "squash", img: "🎃" },
+      { maya: "iik", es: "chile", en: "chili", img: "🌶️" },
+      { maya: "kaab", es: "miel", en: "honey", img: "🍯" },
+      { maya: "kay", es: "pescado", en: "fish", img: "🐟" },
+      { maya: "kuum", es: "olla de barro", en: "clay pot", img: "🏺" },
+      { maya: "nikte'", es: "flor", en: "flower", img: "🌸" }
     ],
     hint: "Lee atentamente la petición en maaya t'aan del cliente y selecciona el producto correcto en el puesto del mercado.",
+    hintEn: "Read the customer's request in maaya t'aan carefully and select the matching item on the market stall.",
     art: "./assets/escenarios/mercado.png",
+    companion: {
+      id: "pregonero-mercado",
+      name: "Ma'ax",
+      roleEs: "Pregonero del Mercado",
+      roleEn: "Market Scout Monkey",
+      sprite: "./assets/aistudio/Mono_aventurero_en_arte_pixelado_41019a77.png",
+      tipsEs: [
+        "Busca la palabra clave en negritas dentro del pedido del marchante: ¡ese es el producto!",
+        "No confundas k'úum (calabaza) con kuum (olla de barro): el apóstrofe los distingue.",
+        "Memoriza ixi'im (maíz) y kaab (miel), pues suelen aparecer en pedidos seguidos."
+      ],
+      tipsEn: [
+        "Spot the highlighted Maya noun inside the villager's request—that tells you what to pick.",
+        "Do not confuse k'úum (squash) with kuum (clay pot): the apostrophe tells them apart.",
+        "Keep ixi'im (corn) and kaab (honey) handy—villagers love ordering them!"
+      ]
+    },
     palette: {
       primary: "#c2410c",
       secondary: "#ea580c",
@@ -224,14 +392,35 @@ export const LEVELS: LevelConfig[] = [
   {
     id: "templo",
     name: "El Templo de las Palabras",
+    nameEn: "Temple of Words",
     icon: "🗿",
     minigame: "Pruebas finales",
+    minigameEn: "Final Temple Trials",
     type: "temple",
     resIcon: "⛩️",
     tagline: "Desbloquea las 4 puertas ancestrales demostrando tu sabiduría",
+    taglineEn: "Unlock the 4 ancestral doors by proving your mastery of maaya t'aan",
     vocab: [],
     hint: "Afronta las 4 puertas sagradas del templo: Significado, Glifos, Imágenes y la Gran Prueba Final.",
+    hintEn: "Complete the 4 sacred temple doors: Meaning, Glyphs, Pictures, and the Grand Final Trial.",
     art: "./assets/escenarios/templo.png",
+    companion: {
+      id: "explorador-templo",
+      name: "Yumil",
+      roleEs: "Explorador Ancestral",
+      roleEn: "Ancestral Temple Explorer",
+      sprite: "./assets/aistudio/Explorador_de_la_selva_y_guacamayo_f8214cfd.png",
+      tipsEs: [
+        "Lee con calma cada pregunta de la puerta sagrada antes de pulsar una respuesta.",
+        "Usa las pistas visuales de las puertas de Imágenes y Glifos para recordar lo aprendido.",
+        "Si necesitas repasar una pregunta, pulsa el botón Repetir audio para escucharla otra vez."
+      ],
+      tipsEn: [
+        "Read each sacred door challenge carefully before choosing your answer.",
+        "Use the visual clues in the Picture and Glyph doors to connect words you already learned.",
+        "Use the Repeat audio button whenever you want to hear the clue one more time."
+      ]
+    },
     palette: {
       primary: "#78350f",
       secondary: "#92400e",

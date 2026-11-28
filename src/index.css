@@ -907,6 +907,63 @@ button:active:not(:disabled),
   animation: caretBlink 0.75s step-end infinite;
 }
 
+/* ==========================================================================
+   11. WALKING COMPANION CHARACTER ANIMATIONS (COMPOSITOR-ONLY)
+   ========================================================================== */
+@keyframes companionStepWalk {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg) scaleY(1);
+  }
+  25% {
+    transform: translateY(-6px) rotate(1.5deg) scaleY(1.03);
+  }
+  50% {
+    transform: translateY(0px) rotate(2deg) scaleY(0.97);
+  }
+  75% {
+    transform: translateY(-6px) rotate(-1.5deg) scaleY(1.03);
+  }
+}
+
+@keyframes companionStepExcited {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-9px) scale(1.05);
+  }
+}
+
+@keyframes companionShadowPulse {
+  0%, 100% {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 0.48;
+  }
+  25%, 75% {
+    transform: translateX(-50%) scaleX(0.8);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translateX(-50%) scaleX(1.04);
+    opacity: 0.52;
+  }
+}
+
+.anim-companion-walk {
+  animation: companionStepWalk 0.62s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-companion-excited {
+  animation: companionStepExcited 0.42s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-companion-shadow {
+  animation: companionShadowPulse 0.62s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-sun,
   .anim-cloud-1,
@@ -927,7 +984,10 @@ button:active:not(:disabled),
   .anim-map-firefly,
   .anim-rays-spin,
   .particle-rain,
-  .logo-scanline-wrap::after {
+  .logo-scanline-wrap::after,
+  .anim-companion-walk,
+  .anim-companion-excited,
+  .anim-companion-shadow {
     animation: none !important;
   }
 }

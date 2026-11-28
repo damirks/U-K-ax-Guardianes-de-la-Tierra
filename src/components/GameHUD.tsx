@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Clock, Volume2, VolumeX, Sparkles } from 'lucide-react';
-import { LevelConfig, PlayerProfile, VocabWord } from '../types';
+import { ArrowLeft, Clock, Sparkles } from 'lucide-react';
+import { LevelConfig, NarrationLang, PlayerProfile, VocabWord } from '../types';
 import { soundService } from '../services/sound';
+import { AudioToolbarControls } from './AudioToolbarControls';
 
 interface GameHUDProps {
   level: LevelConfig;
@@ -14,8 +15,13 @@ interface GameHUDProps {
   attemptsLeft: number;
   unlockedWords: VocabWord[];
   onBackToSelect: () => void;
+  onReturnHome: () => void;
   isMuted: boolean;
   onToggleMute: () => void;
+  language: NarrationLang;
+  onChangeLanguage: (lang: NarrationLang) => void;
+  musicVolume: number;
+  onChangeMusicVolume: (volume: number) => void;
 }
 
 export const GameHUD: React.FC<GameHUDProps> = ({
@@ -29,8 +35,13 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   attemptsLeft,
   unlockedWords,
   onBackToSelect,
+  onReturnHome,
   isMuted,
   onToggleMute,
+  language,
+  onChangeLanguage,
+  musicVolume,
+  onChangeMusicVolume,
 }) => {
   const isTimeCritical = timeLeft !== null && timeLeft <= 15;
   const progressPercent = goalTarget > 0 ? Math.min(100, Math.round((goalCount / goalTarget) * 100)) : 0;
@@ -56,43 +67,51 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     prevLivesRef.current = lives;
   }, [lives]);
 
-  return (
-    <div className="w-full max-w-4xl flex flex-col gap-1.5 sm:gap-2 pb-1.5 sm:pb-2 shrink-0">
-      {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-900/90 border-2 border-amber-400/60 shadow-lg backdrop-blur-md">
-        {/* Back Button */}
-        <button
-          type="button"
-          onClick={() => {
-            soundService.playClick();
-            onBackToSelect();
-          }}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/30 text-xs font-heading font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span className="hidden xs:inline sm:inline">Escenarios</span>
-        </button>
+  const levelTitle = language === 'es' ? level.name : level.nameEn;
 
-        {/* Level Title & Player Badge */}
+  return (
+    <div className="w-full max-w-4xl min-[900px]:max-w-[1220px] flex flex-col gap-1.5 sm:gap-2 pb-1.5 sm:pb-2 shrink-0">
+      {/* Top Bar */}
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-900/90 border-2 border-amber-400/60 shadow-lg backdrop-blur-md">
+        {/* Left: Back to Map */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onBackToSelect();
+            }}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/35 text-xs font-heading font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap min-h-[38px]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">
+              {language === 'es' ? 'Escenarios' : 'Stages'}
+            </span>
+          </button>
+        </div>
+
+        {/* Center: Level Title & Player Badge */}
         <div className="flex items-center gap-2 text-center truncate min-w-0">
           <span className="text-lg sm:text-xl shrink-0">{level.icon}</span>
           <div className="truncate text-left sm:text-center">
-            <h2 className="font-pixel text-[10px] sm:text-xs text-amber-300 truncate">
-              {level.name}
+            <h2 className="font-pixel text-[9px] sm:text-xs text-amber-300 truncate">
+              {levelTitle}
             </h2>
-            <div className="hidden sm:flex items-center justify-center gap-1.5 text-[10px] text-emerald-400 font-medium truncate">
-              <span>{playerProfile.avatar} {playerProfile.name || 'Guardián'}</span>
+            <div className="hidden md:flex items-center justify-center gap-1.5 text-[10px] text-emerald-400 font-medium truncate">
+              <span>{playerProfile.avatar} {playerProfile.name || (language === 'es' ? 'Guardián' : 'Guardian')}</span>
               <span>·</span>
-              <span className="text-slate-400">Guía: {playerProfile.npcGuide || 'Ixchel'}</span>
+              <span className="text-slate-400">
+                {language === 'es' ? 'Guía' : 'Guide'}: {level.companion.name}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Right side: Timer & Sound */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Right: Timer + Audio, Language, Repeat, Volume & Return Home */}
+        <div className="flex items-center gap-1.5 shrink-0">
           {timeLeft !== null && (
             <div
-              className={`flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg font-pixel text-[10px] sm:text-xs border-2 shadow-inner transition-colors tabular-nums ${
+              className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl font-pixel text-[10px] sm:text-xs border-2 shadow-inner transition-colors tabular-nums min-h-[38px] ${
                 isTimeCritical
                   ? 'bg-red-950/90 border-red-500 text-red-200 animate-pulse'
                   : 'bg-slate-950/90 border-amber-400 text-amber-300'
@@ -103,14 +122,16 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={isMuted ? 'Activar sonido' : 'Silenciar sonido'}
-            className="p-1.5 sm:p-2 rounded-lg bg-slate-800/80 border border-amber-400/40 text-amber-300 hover:bg-slate-700 transition-colors cursor-pointer"
-          >
-            {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-amber-300" />}
-          </button>
+          <AudioToolbarControls
+            language={language}
+            onChangeLanguage={onChangeLanguage}
+            musicVolume={musicVolume}
+            onChangeMusicVolume={onChangeMusicVolume}
+            isMuted={isMuted}
+            onToggleMute={onToggleMute}
+            onReturnHome={onReturnHome}
+            compact
+          />
         </div>
       </div>
 
@@ -143,7 +164,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             })}
           </div>
           <span className="text-[10px] text-amber-300/85 tabular-nums hidden sm:inline">
-            Intentos: {attemptsLeft}/3
+            {language === 'es' ? `Intentos: ${attemptsLeft}/3` : `Tries: ${attemptsLeft}/3`}
           </span>
         </div>
 
@@ -166,14 +187,14 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       {unlockedWords.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap px-1 pb-0.5">
           <span className="text-[10px] font-pixel text-amber-400 flex items-center gap-1 shrink-0">
-            <Sparkles className="w-3 h-3 text-amber-400" /> Palabras:
+            <Sparkles className="w-3 h-3 text-amber-400" /> {language === 'es' ? 'Palabras:' : 'Words:'}
           </span>
           {unlockedWords.map((w) => (
             <span
               key={w.maya}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-[10px] sm:text-[11px] font-medium text-amber-200 shrink-0"
             >
-              {w.img} <strong className="font-bold">{w.maya}</strong> = {w.es}
+              {w.img} <strong className="font-bold">{w.maya}</strong> = {language === 'en' && w.en ? w.en : w.es}
             </span>
           ))}
         </div>

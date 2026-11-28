@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Volume2, VolumeX, Sparkles, Play, User, Compass, Shield, ArrowLeft, Check } from 'lucide-react';
+import { Sparkles, Play, User, Compass, Shield, ArrowLeft, Check, Volume2, VolumeX } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundService } from '../services/sound';
 import { NPCAvatar } from './NPCAvatar';
@@ -40,12 +40,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       if (e.key === 'Enter') {
         e.preventDefault();
         if (!showRegister) {
-          // Advance from title screen to registration
           soundService.playSuccess();
           soundService.playThemeMusic();
           setShowRegister(true);
         } else {
-          // Submit registration and start the game
           handleSubmit();
         }
       } else if (e.key === 'Escape' && showRegister) {
@@ -72,14 +70,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   return (
     <div className="relative min-h-[100dvh] w-full flex flex-col items-center justify-between overflow-x-hidden bg-gradient-to-b from-sky-400 via-sky-300 via-emerald-200 to-green-950 text-slate-900 py-2.5 sm:py-4 px-3 select-none">
-      {/* Sound toggle button */}
+      {/* Compact top-right Mute Button only (no translation/voice clutter on TitleScreen) */}
       <button
         type="button"
         onClick={onToggleMute}
-        aria-label={isMuted ? 'Activar sonido' : 'Silenciar sonido'}
-        className="fixed top-4 right-4 z-50 p-3 rounded-full bg-slate-900/85 backdrop-blur-md border-2 border-amber-400 text-amber-300 shadow-2xl hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+        aria-label={isMuted ? 'Activar música' : 'Silenciar música'}
+        className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50 p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-amber-400/50 text-amber-300 shadow-lg backdrop-blur-md cursor-pointer transition-colors"
       >
-        {isMuted ? <VolumeX className="w-5 h-5 text-red-400" /> : <Volume2 className="w-5 h-5 text-amber-300 animate-pulse" />}
+        {isMuted ? (
+          <VolumeX className="w-4 h-4 text-red-400" />
+        ) : (
+          <Volume2 className="w-4 h-4 text-amber-300" />
+        )}
       </button>
 
       {/* ======================================================================
@@ -148,7 +150,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* ======================================================================
           TOP HEADER: Eyebrow + Big Arcade Logo
           ====================================================================== */}
-      <div className="relative z-10 w-full max-w-4xl mx-auto flex flex-col items-center gap-2 pt-2">
+      <div className="relative z-10 w-full max-w-4xl mx-auto flex flex-col items-center gap-2 pt-3">
         {/* Eyebrow Kicker */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-950/75 border border-amber-400/80 backdrop-blur-md shadow-lg">
           <Sparkles className="w-3.5 h-3.5 text-amber-300" />
@@ -310,7 +312,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </div>
 
             <p className="text-xs text-slate-300">
-              Configura tu personaje para iniciar la travesía por los 8 escenarios de <strong className="text-amber-300">U K'áax</strong>:
+              Configura tu personaje para iniciar la travesía por los santuarios de <strong className="text-amber-300">U K'áax</strong>:
             </p>
 
             {/* Guardian Name */}
@@ -403,7 +405,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <span>·</span>
           <span className="flex items-center gap-1">
             <Shield className="w-3.5 h-3.5 text-emerald-800" />
-            <span>8 Minijuegos y MayaTets</span>
+            <span>9 Santuarios y MayaTets</span>
           </span>
         </div>
       </footer>
