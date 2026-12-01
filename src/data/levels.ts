@@ -37,7 +37,11 @@ export const LEVELS: LevelConfig[] = [
         "Stay near the center of the river so you can steer quickly toward either bank.",
         "When a sacred fish (kay) swims nearby, switch lanes right away to protect your hearts.",
         "Catch bottles and bags drifting near the edge before the current carries them away."
-      ]
+      ],
+      victoryLineEs: "¡Eres una leyenda del río! Gracias a tu Cheém, el agua (ja') vuelve a brillar y los kay nadan felices.",
+      victoryLineEn: "You're a river legend! Thanks to your Cheém, the sacred water (ja') shines pure again.",
+      retryLineEs: "¡No sueltes el remo! Esquiva a los peces (kay) y atrapa solo la basura del río.",
+      retryLineEn: "Keep paddling! Dodge the sacred fish (kay) and catch only floating waste."
     },
     palette: {
       primary: "#0284c7",
@@ -82,7 +86,11 @@ export const LEVELS: LevelConfig[] = [
         "Fruit peels, leaves, and food scraps always belong in the green Organic bin.",
         "Batteries, motor oil, and expired medicine are Hazardous: place them in the red bin.",
         "Plastic, glass, cardboard, and paper belong in the blue Inorganic bin."
-      ]
+      ],
+      victoryLineEs: "¡Mente maestra del reciclaje! Ahora nuestra escuela respira limpia y da ejemplo a toda la comunidad.",
+      victoryLineEn: "Master of sorting! Now our school shines clean and sets an inspiring example.",
+      retryLineEs: "¡Ánimo! Recuerda: verde para orgánico, azul para inorgánico y rojo para peligroso.",
+      retryLineEn: "Keep going! Green for organic, blue for inorganic, and red for hazardous waste."
     },
     palette: {
       primary: "#0284c7",
@@ -126,7 +134,11 @@ export const LEVELS: LevelConfig[] = [
         "Look closely for the plot glowing with a star before tapping so you never miss.",
         "Avoid planting outside the fertile plot area or you will lose a heart.",
         "Every sacred ceiba (ya'ax che') you plant refreshes the air and heals the soil (lu'um)."
-      ]
+      ],
+      victoryLineEs: "¡Brutal tu energía! Las nuevas ceibas (ya'ax che') ya echan raíces firmes para proteger Lu'um.",
+      victoryLineEn: "What a green thumb! Your sacred ceibas (ya'ax che') are taking root to heal Lu'um.",
+      retryLineEs: "¡Con calma, guardián! Espera a ver brillar la estrella en la tierra fértil antes de sembrar.",
+      retryLineEn: "Steady, guardian! Wait for the star glow inside the fertile plot before planting."
     },
     palette: {
       primary: "#16a34a",
@@ -171,7 +183,11 @@ export const LEVELS: LevelConfig[] = [
         "Check rooms with active leaks or running faucets first to stop water waste quickly.",
         "Capturing rainwater and turning off taps while scrubbing are always winning choices.",
         "Keep an eye on the top timer so you inspect every room with time to spare."
-      ]
+      ],
+      victoryLineEs: "¡Misión hidráulica perfecta! Cada gota (ch'aaj) que salvaste hoy mantiene vivo el corazón del Mayab.",
+      victoryLineEn: "Water-saving perfection! Every drop (ch'aaj) saved today keeps the heart of Mayab alive.",
+      retryLineEs: "¡Cierra esas llaves! Revisa cada habitación con fugas y elige la opción que más ahorra ja'.",
+      retryLineEn: "Stop those leaks! Inspect every room and choose the option that saves the most water."
     },
     palette: {
       primary: "#0284c7",
@@ -215,7 +231,11 @@ export const LEVELS: LevelConfig[] = [
         "Sweep your lantern in a smooth zigzag pattern to scan every dark corner of the jungle.",
         "On mobile, drag your finger steadily across the night scene to aim the beam.",
         "As soon as you spot a protected animal, tap or hold the beam steady to rescue it."
-      ]
+      ],
+      victoryLineEs: "¡Imparable en la selva nocturna! Toda la fauna del K'áax ruge y vuela a salvo bajo tus antorchas.",
+      victoryLineEn: "Unstoppable in the night jungle! Every creature of K'áax is safe beneath your torches.",
+      retryLineEs: "¡El K'áax es profundo! Sigue las huellas en la oscuridad y enciende todas las antorchas a tiempo.",
+      retryLineEn: "The K'áax runs deep! Track the glowing footprints in the dark and light every torch in time."
     },
     palette: {
       primary: "#065f46",
@@ -269,7 +289,11 @@ export const LEVELS: LevelConfig[] = [
         "Start by flipping corner tiles to build a clear mental map of the board.",
         "Notice the icons and glottal apostrophes (') in Maya spelling to match pairs faster.",
         "Pause for a moment to recall where the matching word appeared before your second flip."
-      ]
+      ],
+      victoryLineEs: "¡Tu mente brilla como el jade! Has despertado los antiguos glifos del maaya t'aan con maestría.",
+      victoryLineEn: "Your memory shines like carved jade! You awakened the ancient glyphs of maaya t'aan.",
+      retryLineEs: "¡Respira hondo! Recuerda la posición de los íconos y vuelve a unir los pares sagrados.",
+      retryLineEn: "Take a breath! Remember where each icon sits and match the sacred glyph pairs."
     },
     palette: {
       primary: "#6d28d9",
@@ -332,7 +356,11 @@ export const LEVELS: LevelConfig[] = [
         "Watch closely for the apostrophe (') and accented vowels—they are key to Maya spelling.",
         "If you tap a wrong tile, tap it in the answer slot to remove it and try another letter.",
         "Sound out each syllable aloud as you place the tiles to lock the word into memory."
-      ]
+      ],
+      victoryLineEs: "¡Qué nivel, guardián! Ya dominas cada letra, tilde y apóstrofe como un verdadero poeta maya.",
+      victoryLineEn: "Next-level skill! You mastered every letter, accent, and apostrophe like a true Mayan scribe.",
+      retryLineEs: "¡No te rindas! Fíjate bien en los apóstrofes (') y las pistas para armar cada palabra.",
+      retryLineEn: "Don't give up! Watch those apostrophes (') and clues to spell each word."
     },
     palette: {
       primary: "#b45309",
@@ -380,7 +408,11 @@ export const LEVELS: LevelConfig[] = [
         "Spot the highlighted Maya noun inside the villager's request—that tells you what to pick.",
         "Do not confuse k'úum (squash) with kuum (clay pot): the apostrophe tells them apart.",
         "Keep ixi'im (corn) and kaab (honey) handy—villagers love ordering them!"
-      ]
+      ],
+      victoryLineEs: "¡El mejor marchante de la aldea! Todo el mercado celebra tu rapidez y tu dominio del maaya t'aan.",
+      victoryLineEn: "Best trader in the village! The whole market cheers for your speed and Maya fluency.",
+      retryLineEs: "¡Afila la vista! Lee la palabra resaltada en maya antes de entregar el producto.",
+      retryLineEn: "Sharpen your eyes! Check the highlighted Maya word before handing over the item."
     },
     palette: {
       primary: "#c2410c",
@@ -419,7 +451,11 @@ export const LEVELS: LevelConfig[] = [
         "Read each sacred door challenge carefully before choosing your answer.",
         "Use the visual clues in the Picture and Glyph doors to connect words you already learned.",
         "Use the Repeat audio button whenever you want to hear the clue one more time."
-      ]
+      ],
+      victoryLineEs: "¡Las cuatro puertas sagradas se inclinaron ante ti! Eres un verdadero Guardián del Mayab.",
+      victoryLineEn: "All four sacred doors bowed before your wisdom! You are a true Guardian of Mayab.",
+      retryLineEs: "¡La sabiduría se forja paso a paso! Repasa las palabras aprendidas e inténtalo de nuevo.",
+      retryLineEn: "Wisdom grows step by step! Review the words you learned and challenge the doors again."
     },
     palette: {
       primary: "#78350f",

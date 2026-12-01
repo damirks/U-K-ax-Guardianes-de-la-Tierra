@@ -155,6 +155,74 @@ export const ConstruyeGame: React.FC<ConstruyeGameProps> = ({
     );
   };
 
+  // PC Keyboard typing support (mobile keeps touch-only flow)
+  const latestStateRef = useRef({
+    tiles,
+    handleTilePress,
+    handleBackspace,
+    feedback,
+    currentWord,
+  });
+  latestStateRef.current = {
+    tiles,
+    handleTilePress,
+    handleBackspace,
+    feedback,
+    currentWord,
+  };
+
+  useEffect(() => {
+    const stripAccents = (ch: string) =>
+      ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+
+      const { tiles: curTiles, handleTilePress: pressTile, handleBackspace: undoTile, feedback: curFeedback, currentWord: word } =
+        latestStateRef.current;
+
+      if (!isRunningRef.current || !word || curFeedback !== null) return;
+      if (e.key === 'Dead') return;
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        undoTile();
+        return;
+      }
+
+      if (e.key.length !== 1) return;
+
+      const pressed = e.key.toLowerCase();
+      // Support standard apostrophe & common quote variants for glottalization (')
+      const normalizedPressed = pressed === '’' || pressed === '´' || pressed === '`' ? "'" : pressed;
+
+      // 1. Try exact unused tile match first
+      let matchIdx = curTiles.findIndex(
+        (t) => !t.isUsed && t.char.toLowerCase() === normalizedPressed
+      );
+
+      // 2. Fallback: match accented vowel when user presses base vowel (e.g., 'a' -> 'á')
+      if (matchIdx === -1) {
+        const basePressed = stripAccents(normalizedPressed);
+        matchIdx = curTiles.findIndex(
+          (t) => !t.isUsed && stripAccents(t.char) === basePressed
+        );
+      }
+
+      if (matchIdx !== -1) {
+        e.preventDefault();
+        pressTile(curTiles[matchIdx].char, matchIdx);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   if (!currentWord) return null;
 
   return (
@@ -219,6 +287,10 @@ export const ConstruyeGame: React.FC<ConstruyeGameProps> = ({
           <Delete className="w-4 h-4" />
           <span>Borrar letra</span>
         </button>
+
+        <span className="hidden min-[900px]:block text-[11px] text-emerald-300/85 font-medium text-center">
+          ⌨️ En PC también puedes escribir la palabra con tu teclado y borrar con Backspace
+        </span>
 
         {feedback && (
           <div

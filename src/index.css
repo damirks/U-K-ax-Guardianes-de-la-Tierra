@@ -295,12 +295,24 @@
   }
 }
 
+@keyframes butterflyGlide {
+  0% { transform: translate(0px, 0px) rotate(6deg) scale(0.95); }
+  25% { transform: translate(65px, -24px) rotate(-10deg) scale(1.06); }
+  50% { transform: translate(120px, 10px) rotate(14deg) scale(0.98); }
+  75% { transform: translate(55px, 26px) rotate(-8deg) scale(1.04); }
+  100% { transform: translate(0px, 0px) rotate(6deg) scale(0.95); }
+}
+
 .anim-butterfly-1 {
   animation: butterflyFly1 6s ease-in-out infinite;
 }
 
 .anim-butterfly-2 {
   animation: butterflyFly2 7.5s ease-in-out infinite;
+}
+
+.anim-butterfly-glide {
+  animation: butterflyGlide 13s ease-in-out infinite;
 }
 
 .anim-firefly-1 {
@@ -964,6 +976,116 @@ button:active:not(:disabled),
   will-change: transform, opacity;
 }
 
+/* ==========================================================================
+   12. MAYAN CARVED WOOD, PARCHMENT & SANCTUARY OVERWORLD STYLES
+   ========================================================================== */
+.mayan-wood-plaque {
+  background: linear-gradient(180deg, #7c4520 0%, #5a2e13 55%, #42200c 100%);
+  border: 3px solid #2b1306;
+  box-shadow:
+    inset 0 2px 0 rgba(251, 191, 36, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+    0 6px 0 #241005,
+    0 12px 24px rgba(0, 0, 0, 0.55);
+}
+
+.mayan-btn-gold {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 58%, #9a3412 100%);
+  border: 3px solid #fef08a;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -3px 0 rgba(120, 53, 15, 0.65),
+    0 5px 0 #451a03,
+    0 0 28px rgba(251, 191, 36, 0.55);
+  color: #291202;
+  text-shadow: 0 1px 0 rgba(254, 240, 138, 0.65);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mayan-btn-gold:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -3px 0 rgba(120, 53, 15, 0.65),
+    0 7px 0 #451a03,
+    0 0 36px rgba(251, 191, 36, 0.8);
+}
+
+.mayan-btn-gold:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 2px 0 #451a03,
+    0 0 16px rgba(251, 191, 36, 0.45);
+}
+
+.mayan-btn-emerald-gold {
+  background: linear-gradient(180deg, #10b981 0%, #047857 65%, #064e3b 100%);
+  border: 3px solid #fde047;
+  box-shadow:
+    inset 0 2px 0 rgba(167, 243, 208, 0.45),
+    inset 0 -3px 0 rgba(2, 44, 34, 0.6),
+    0 5px 0 #1f1404,
+    0 0 24px rgba(16, 185, 129, 0.45);
+  color: #fefce8;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.65);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), filter 0.16s ease;
+}
+
+.mayan-btn-emerald-gold:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.mayan-btn-wood {
+  background: linear-gradient(180deg, #6e3c1b 0%, #4e2810 60%, #3a1c0a 100%);
+  border: 2px solid #d99b43;
+  box-shadow:
+    inset 0 1px 0 rgba(253, 224, 71, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.5),
+    0 4px 0 #230f04,
+    0 8px 18px rgba(0, 0, 0, 0.45);
+  color: #fef3c7;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, filter 0.16s ease;
+}
+
+.mayan-btn-wood:hover {
+  transform: translateY(-1.5px);
+  border-color: #fde047;
+  filter: brightness(1.1);
+}
+
+.mayan-btn-wood:active {
+  transform: translateY(1.5px);
+}
+
+.mayan-parchment {
+  background: linear-gradient(180deg, #f8e8c1 0%, #ebd29b 100%);
+  border: 3px solid #6b3b18;
+  box-shadow:
+    inset 0 0 18px rgba(146, 84, 32, 0.25),
+    0 6px 0 #2b1507,
+    0 12px 24px rgba(0, 0, 0, 0.55);
+  color: #361c0a;
+}
+
+@keyframes sanctuaryBeacon {
+  0%, 100% {
+    filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.85)) drop-shadow(0 0 22px rgba(245, 158, 11, 0.55));
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 18px rgba(254, 240, 138, 1)) drop-shadow(0 0 34px rgba(245, 158, 11, 0.8));
+    transform: translateY(-3px) scale(1.04);
+  }
+}
+
+.sanctuary-node-active {
+  animation: sanctuaryBeacon 2.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-sun,
   .anim-cloud-1,
@@ -972,6 +1094,7 @@ button:active:not(:disabled),
   .anim-bird-2,
   .anim-butterfly-1,
   .anim-butterfly-2,
+  .anim-butterfly-glide,
   .anim-firefly-1,
   .anim-firefly-2,
   .anim-firefly-3,
@@ -987,7 +1110,8 @@ button:active:not(:disabled),
   .logo-scanline-wrap::after,
   .anim-companion-walk,
   .anim-companion-excited,
-  .anim-companion-shadow {
+  .anim-companion-shadow,
+  .sanctuary-node-active {
     animation: none !important;
   }
 }

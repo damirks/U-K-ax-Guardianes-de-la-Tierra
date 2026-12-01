@@ -222,6 +222,91 @@ export const TemploGame: React.FC<TemploGameProps> = ({
     }
   };
 
+  const handleSpellBackspace = () => {
+    if (spellAnswer.length === 0 || feedback !== null || !isRunningRef.current) return;
+    soundService.playClick();
+    const last = spellAnswer[spellAnswer.length - 1];
+    setSpellAnswer((prev) => prev.slice(0, prev.length - 1));
+    setSpellTiles((prev) =>
+      prev.map((t, idx) => (idx === last.tileIndex ? { ...t, isUsed: false } : t))
+    );
+  };
+
+  // PC / physical keyboard typing support for Door 1 (mobile & tablet touch tiles remain intact)
+  const latestSpellRef = useRef({
+    door,
+    spellWord,
+    spellTiles,
+    feedback,
+    handleSpellTilePress,
+    handleSpellBackspace,
+  });
+  latestSpellRef.current = {
+    door,
+    spellWord,
+    spellTiles,
+    feedback,
+    handleSpellTilePress,
+    handleSpellBackspace,
+  };
+
+  useEffect(() => {
+    const stripAccents = (ch: string) =>
+      ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+
+      const {
+        door: curDoor,
+        spellWord: curWord,
+        spellTiles: curTiles,
+        feedback: curFeedback,
+        handleSpellTilePress: pressTile,
+        handleSpellBackspace: undoTile,
+      } = latestSpellRef.current;
+
+      if (!isRunningRef.current || curDoor !== 1 || !curWord || curFeedback !== null) return;
+      if (e.key === 'Dead') return;
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        undoTile();
+        return;
+      }
+
+      if (e.key.length !== 1) return;
+
+      const pressed = e.key.toLowerCase();
+      const normalizedPressed = pressed === '’' || pressed === '´' || pressed === '`' ? "'" : pressed;
+
+      // 1. Exact unused tile match first
+      let matchIdx = curTiles.findIndex(
+        (t) => !t.isUsed && t.char.toLowerCase() === normalizedPressed
+      );
+
+      // 2. Fallback matching unaccented base vowel (e.g. 'a' -> 'á')
+      if (matchIdx === -1) {
+        const basePressed = stripAccents(normalizedPressed);
+        matchIdx = curTiles.findIndex(
+          (t) => !t.isUsed && stripAccents(t.char) === basePressed
+        );
+      }
+
+      if (matchIdx !== -1) {
+        e.preventDefault();
+        pressTile(curTiles[matchIdx].char, matchIdx);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const handleImageOption = (selectedMaya: string) => {
     if (!imageQuestion || feedback !== null || !isRunningRef.current) return;
     const isCorrect = selectedMaya === imageQuestion.word.maya;
@@ -308,28 +393,28 @@ export const TemploGame: React.FC<TemploGameProps> = ({
               Forma la palabra maya que corresponde a la ilustración:
             </p>
 
-            <div className="flex items-center justify-center gap-1.5 flex-wrap min-h-11">
+            <div className="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap min-h-11">
               {Array.from({ length: spellWord.maya.length }).map((_, i) => (
                 <div
                   key={i}
-                  className="w-9 h-11 rounded-lg bg-slate-950 border-b-4 border-amber-400 flex items-center justify-center font-pixel text-sm text-amber-200"
+                  className="w-9 h-11 sm:w-10 sm:h-12 rounded-lg bg-slate-950 border-b-4 border-amber-400 flex items-center justify-center font-pixel text-sm sm:text-base text-amber-200 shadow-inner"
                 >
                   {spellAnswer[i]?.char || ''}
                 </div>
               ))}
             </div>
 
-            <div className="flex items-center justify-center gap-2 flex-wrap">
+            <div className="flex items-center justify-center gap-2 flex-wrap max-w-md">
               {spellTiles.map((t, idx) => (
                 <button
                   key={idx}
                   type="button"
                   disabled={t.isUsed || feedback !== null}
                   onClick={() => handleSpellTilePress(t.char, idx)}
-                  className={`w-10 h-11 rounded-xl font-pixel text-sm flex items-center justify-center border-2 transition-all cursor-pointer ${
+                  className={`w-10 h-11 sm:w-11 sm:h-12 rounded-xl font-pixel text-sm flex items-center justify-center border-2 transition-all cursor-pointer shadow-md ${
                     t.isUsed
-                      ? 'bg-slate-800 border-slate-700 opacity-20'
-                      : 'bg-amber-100 border-amber-600 text-stone-900 hover:bg-amber-200'
+                      ? 'bg-slate-800 border-slate-700 text-slate-600 opacity-20 cursor-default scale-95'
+                      : 'bg-amber-100 border-amber-600 text-stone-900 hover:bg-amber-200 hover:-translate-y-0.5 active:translate-y-0.5'
                   }`}
                 >
                   {t.char}
@@ -339,19 +424,17 @@ export const TemploGame: React.FC<TemploGameProps> = ({
 
             <button
               type="button"
-              onClick={() => {
-                if (spellAnswer.length === 0 || feedback !== null) return;
-                const last = spellAnswer[spellAnswer.length - 1];
-                setSpellAnswer((prev) => prev.slice(0, prev.length - 1));
-                setSpellTiles((prev) =>
-                  prev.map((t, idx) => (idx === last.tileIndex ? { ...t, isUsed: false } : t))
-                );
-              }}
+              onClick={handleSpellBackspace}
               disabled={spellAnswer.length === 0 || feedback !== null}
-              className="text-xs text-amber-300 hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-30"
+              className="btn-pixel text-[11px] py-2 px-4 rounded-lg flex items-center gap-2 bg-slate-800 text-amber-300 border-amber-400/60 cursor-pointer disabled:opacity-30 disabled:cursor-default"
             >
-              <Delete className="w-3.5 h-3.5" /> Borrar letra
+              <Delete className="w-4 h-4" />
+              <span>Borrar letra</span>
             </button>
+
+            <span className="hidden min-[900px]:block text-[11px] text-emerald-300/85 font-medium text-center">
+              ⌨️ En PC también puedes escribir la palabra con tu teclado y borrar con Backspace
+            </span>
           </div>
         )}
 
@@ -365,7 +448,7 @@ export const TemploGame: React.FC<TemploGameProps> = ({
               Elige la palabra maya que describe esta imagen:
             </p>
 
-            <div className="grid grid-cols-2 gap-2.5 w-full">
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5 w-full">
               {imageQuestion.options.map((maya) => (
                 <button
                   key={maya}

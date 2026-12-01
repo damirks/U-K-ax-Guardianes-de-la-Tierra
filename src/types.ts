@@ -42,6 +42,10 @@ export interface CompanionCharacter {
   sprite: string;
   tipsEs: string[];
   tipsEn: string[];
+  victoryLineEs?: string;
+  victoryLineEn?: string;
+  retryLineEs?: string;
+  retryLineEn?: string;
 }
 
 export interface LevelConfig {

@@ -75,7 +75,13 @@ export default function App() {
     }
   });
 
-  const [allGlossary, setAllGlossary] = useState<VocabWord[]>([]);
+  const [allGlossary, setAllGlossary] = useState<VocabWord[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ukaax-glossary') || '[]');
+    } catch {
+      return [];
+    }
+  });
 
   // Current level play state
   const [activeLevelIndex, setActiveLevelIndex] = useState<number | null>(null);
@@ -137,6 +143,7 @@ export default function App() {
       localStorage.removeItem('ukaax-attempts');
       localStorage.removeItem('ukaax-completed');
       localStorage.removeItem('ukaax-achievements');
+      localStorage.removeItem('ukaax-glossary');
     } catch {}
     setCompleted({});
     setAttemptsUsed({});
@@ -276,7 +283,7 @@ export default function App() {
       unlockAchievement('sabio_mayatets');
     }
 
-    // Add newly learned words to allGlossary
+    // Add newly learned words to allGlossary and persist
     setAllGlossary((prev) => {
       const merged = [...prev];
       unlockedWords.forEach((w) => {
@@ -284,6 +291,9 @@ export default function App() {
           merged.push(w);
         }
       });
+      try {
+        localStorage.setItem('ukaax-glossary', JSON.stringify(merged));
+      } catch {}
       return merged;
     });
 
@@ -407,6 +417,7 @@ export default function App() {
               attemptsUsed={attemptsUsed}
               playerProfile={playerProfile}
               unlockedAchievements={unlockedAchievements}
+              allGlossary={allGlossary}
               onUpdateProfile={handleUpdateProfile}
               onResetProgress={handleResetProgress}
               onSelectLevel={handleSelectLevel}
@@ -433,31 +444,81 @@ export default function App() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.985, y: -10 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full min-h-[100dvh] flex flex-col items-center px-2.5 py-2 sm:px-5 sm:py-3 bg-gradient-to-b from-slate-950 via-stone-950 to-slate-950"
+            className="relative w-full min-h-[100dvh] flex flex-col items-center px-2.5 py-2 sm:px-5 sm:py-3 bg-[#04140d]"
           >
+            {/* Mayan Jungle Valley Backdrop behind Minigame Interface */}
+            <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
+              <img
+                src="./assets/scenes/map_mayan_valley_scene.jpg"
+                alt=""
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center opacity-45"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/55 to-slate-950/80" />
+              {/* Gentle animated jungle butterflies & fireflies */}
+              <span className="anim-butterfly-1 absolute top-[16%] left-[5%] text-xl sm:text-2xl opacity-70 drop-shadow-[0_2px_6px_rgba(251,191,36,0.45)]">
+                🦋
+              </span>
+              <span
+                className="anim-butterfly-2 absolute top-[24%] right-[6%] text-lg sm:text-xl opacity-65 drop-shadow-[0_2px_6px_rgba(52,211,153,0.45)]"
+                style={{ animationDelay: '1.3s' }}
+              >
+                🦋
+              </span>
+              <span
+                className="anim-butterfly-glide absolute bottom-[18%] left-[7%] text-lg opacity-60 hidden sm:inline-block"
+                style={{ animationDelay: '2.5s' }}
+              >
+                🦋
+              </span>
+              <span className="anim-map-firefly absolute top-[45%] left-[4%] w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_12px_#fde047]" />
+              <span
+                className="anim-firefly-1 absolute top-[20%] left-[11%] w-1.5 h-1.5 rounded-full bg-lime-300 shadow-[0_0_10px_#bef264]"
+                style={{ animationDelay: '0.7s' }}
+              />
+              <span
+                className="anim-map-firefly absolute bottom-[26%] right-[5%] w-2 h-2 rounded-full bg-emerald-300 shadow-[0_0_12px_#6ee7b7]"
+                style={{ animationDelay: '1.8s' }}
+              />
+              <span
+                className="anim-firefly-2 absolute top-[38%] right-[9%] w-2.5 h-2.5 rounded-full bg-amber-200 shadow-[0_0_14px_#fde047]"
+                style={{ animationDelay: '1.1s' }}
+              />
+              <span
+                className="anim-firefly-3 absolute bottom-[14%] left-[22%] w-2 h-2 rounded-full bg-yellow-300 shadow-[0_0_12px_#fef08a]"
+                style={{ animationDelay: '2.4s' }}
+              />
+              <span
+                className="anim-map-firefly absolute bottom-[34%] right-[16%] w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_10px_#fde047]"
+                style={{ animationDelay: '2.9s' }}
+              />
+            </div>
+
             {/* Universal Game HUD */}
-            <GameHUD
-              level={currentLevel}
-              playerProfile={playerProfile}
-              timeLeft={hudStats.timeLeft > 0 ? hudStats.timeLeft : null}
-              lives={hudStats.lives}
-              maxLives={hudStats.maxLives}
-              goalCount={hudStats.goalCount}
-              goalTarget={hudStats.goalTarget}
-              attemptsLeft={Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0))}
-              unlockedWords={activeUnlockedWords}
-              onBackToSelect={() => setScreen('MAP_SELECT')}
-              onReturnHome={handleReturnHome}
-              isMuted={isMuted}
-              onToggleMute={handleToggleMute}
-              language={language}
-              onChangeLanguage={handleChangeLanguage}
-              musicVolume={musicVolume}
-              onChangeMusicVolume={handleChangeMusicVolume}
-            />
+            <div className="relative z-10 w-full flex flex-col items-center">
+              <GameHUD
+                level={currentLevel}
+                playerProfile={playerProfile}
+                timeLeft={hudStats.timeLeft > 0 ? hudStats.timeLeft : null}
+                lives={hudStats.lives}
+                maxLives={hudStats.maxLives}
+                goalCount={hudStats.goalCount}
+                goalTarget={hudStats.goalTarget}
+                attemptsLeft={Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0))}
+                unlockedWords={activeUnlockedWords}
+                onBackToSelect={() => setScreen('MAP_SELECT')}
+                onReturnHome={handleReturnHome}
+                isMuted={isMuted}
+                onToggleMute={handleToggleMute}
+                language={language}
+                onChangeLanguage={handleChangeLanguage}
+                musicVolume={musicVolume}
+                onChangeMusicVolume={handleChangeMusicVolume}
+              />
+            </div>
 
             {/* Dedicated Minigame + Side Companion Layout (2-column on PC/wide preview >= 900px, stacked full-width on Mobile) */}
-            <div className="w-full max-w-4xl min-[900px]:max-w-[1220px] flex-1 flex flex-col min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_248px] lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] items-center min-[900px]:items-start gap-2.5 min-[900px]:gap-4 my-auto">
+            <div className="relative z-10 w-full max-w-4xl min-[900px]:max-w-[1220px] flex-1 flex flex-col min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_248px] lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] items-center min-[900px]:items-start gap-2.5 min-[900px]:gap-4 my-auto">
               <div className="w-full min-w-0 flex flex-col items-center justify-center">
                 {currentLevel.type === 'rio' && (
                   <CanoaGame
@@ -559,6 +620,7 @@ export default function App() {
                 failureReason={failureMessage}
                 attemptsLeft={Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0))}
                 language={language}
+                companion={currentLevel.companion}
                 onContinue={(newWord) => {
                   setShowVocabModal(false);
                   if (newWord) {
@@ -568,7 +630,11 @@ export default function App() {
                     });
                     setAllGlossary((prev) => {
                       if (prev.find((w) => w.maya === newWord.maya)) return prev;
-                      return [...prev, newWord];
+                      const next = [...prev, newWord];
+                      try {
+                        localStorage.setItem('ukaax-glossary', JSON.stringify(next));
+                      } catch {}
+                      return next;
                     });
                   }
                   const remaining = Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0));
@@ -600,6 +666,7 @@ export default function App() {
                 attemptsLeft={Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0))}
                 isGrandFinale={isGrandFinale}
                 language={language}
+                companion={currentLevel.companion}
                 onRetry={() => {
                   setResultModalData(null);
                   setGameKey((k) => k + 1);

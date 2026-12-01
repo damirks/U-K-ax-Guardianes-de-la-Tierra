@@ -17,12 +17,12 @@ interface EndangeredAnimalDef {
   emoji: string;
   xPct: number;
   yPct: number;
+  vx: number;
+  vy: number;
   word?: VocabWord;
 }
 
-interface EndangeredAnimal extends EndangeredAnimalDef {
-  x: number;
-  y: number;
+interface AnimalState extends EndangeredAnimalDef {
   isRescued: boolean;
 }
 
@@ -37,15 +37,17 @@ interface PlantedTorch {
   animalEmoji: string;
 }
 
-// Responsive percentage placements so every animal is reachable on mobile & desktop
+// 9 endangered species roaming smoothly inside the dark jungle
 const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
   {
     id: 'baalam',
     name: 'Jaguar',
     mayaName: 'Báalam',
     emoji: '🐆',
-    xPct: 0.18,
-    yPct: 0.25,
+    xPct: 0.14,
+    yPct: 0.22,
+    vx: 0.0024,
+    vy: 0.0017,
     word: { maya: 'báalam', es: 'jaguar', img: '🐆' },
   },
   {
@@ -53,8 +55,10 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Guacamaya roja',
     mayaName: "K'óok'",
     emoji: '🦜',
-    xPct: 0.80,
-    yPct: 0.22,
+    xPct: 0.85,
+    yPct: 0.20,
+    vx: -0.0028,
+    vy: 0.0019,
     word: { maya: "k'óok'", es: 'guacamaya roja', img: '🦜' },
   },
   {
@@ -62,8 +66,10 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Mono araña',
     mayaName: "Ma'ax",
     emoji: '🐒',
-    xPct: 0.50,
-    yPct: 0.48,
+    xPct: 0.52,
+    yPct: 0.26,
+    vx: 0.0031,
+    vy: -0.0021,
     word: { maya: "ma'ax", es: 'mono araña', img: '🐒' },
   },
   {
@@ -71,8 +77,10 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Pavo ocelado',
     mayaName: 'Kuuts',
     emoji: '🦃',
-    xPct: 0.22,
-    yPct: 0.76,
+    xPct: 0.16,
+    yPct: 0.78,
+    vx: 0.0021,
+    vy: -0.0020,
     word: { maya: 'kuuts', es: 'pavo de monte', img: '🦃' },
   },
   {
@@ -80,15 +88,61 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Tortuga',
     mayaName: 'Áak',
     emoji: '🐢',
-    xPct: 0.78,
-    yPct: 0.77,
+    xPct: 0.84,
+    yPct: 0.80,
+    vx: -0.0015,
+    vy: -0.0013,
     word: { maya: 'áak', es: 'tortuga', img: '🐢' },
+  },
+  {
+    id: 'keej',
+    name: 'Venado cola blanca',
+    mayaName: 'Kéej',
+    emoji: '🦌',
+    xPct: 0.34,
+    yPct: 0.44,
+    vx: -0.0029,
+    vy: 0.0022,
+    word: { maya: 'kéej', es: 'venado', img: '🦌' },
+  },
+  {
+    id: 'tunkuruchu',
+    name: 'Tecolote maya',
+    mayaName: "Tunkuruchu'",
+    emoji: '🦉',
+    xPct: 0.72,
+    yPct: 0.45,
+    vx: -0.0022,
+    vy: -0.0025,
+    word: { maya: "tunkuruchu'", es: 'tecolote', img: '🦉' },
+  },
+  {
+    id: 'kaan',
+    name: 'Serpiente coralillo',
+    mayaName: 'Kaan',
+    emoji: '🐍',
+    xPct: 0.46,
+    yPct: 0.82,
+    vx: 0.0026,
+    vy: -0.0018,
+    word: { maya: 'kaan', es: 'serpiente', img: '🐍' },
+  },
+  {
+    id: 'tsimin',
+    name: 'Tapir',
+    mayaName: "Tsíimin k'áax",
+    emoji: '🐗',
+    xPct: 0.28,
+    yPct: 0.65,
+    vx: 0.0020,
+    vy: 0.0023,
+    word: { maya: "tsíimin k'áax", es: 'tapir', img: '🐗' },
   },
 ];
 
 const RESCUE_TARGET = SANCTUARY_ANIMALS.length;
-const TIME_LIMIT = 90;
-const RANGER_SPEED = 5.2;
+const TIME_LIMIT = 75;
+const RANGER_SPEED = 4.9;
 
 export const RescateGame: React.FC<RescateGameProps> = ({
   onSuccess,
@@ -98,16 +152,24 @@ export const RescateGame: React.FC<RescateGameProps> = ({
   const jungleRef = useRef<HTMLDivElement>(null);
   const [arenaSize, setArenaSize] = useState({ width: 640, height: 320 });
   const [rangerPos, setRangerPos] = useState({ x: 320, y: 165 });
-  const [rescuedIds, setRescuedIds] = useState<string[]>([]);
+  const [animalStates, setAnimalStates] = useState<AnimalState[]>(() =>
+    SANCTUARY_ANIMALS.map((a) => ({ ...a, isRescued: false }))
+  );
+  const [torchesData, setTorchesData] = useState<
+    Array<{ id: string; xPct: number; yPct: number; animalName: string; mayaName: string; animalEmoji: string }>
+  >([]);
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
   const [tipMessage, setTipMessage] = useState<{ text: string; type: 'info' | 'ok' | 'bad' }>({
-    text: 'Explora la selva y rescata a las 5 especies encendiendo sus antorchas.',
+    text: 'Explora la selva nocturna y rescata a las 9 especies en movimiento encendiendo sus antorchas.',
     type: 'info',
   });
 
   const isRunningRef = useRef(true);
   const arenaSizeRef = useRef(arenaSize);
   const rangerRef = useRef({ x: 320, y: 165 });
+  const animalsRef = useRef<AnimalState[]>(
+    SANCTUARY_ANIMALS.map((a) => ({ ...a, isRescued: false }))
+  );
   const hasCenteredRef = useRef(false);
   const rescuedIdsRef = useRef<string[]>([]);
   const unlockedWordsRef = useRef<VocabWord[]>([]);
@@ -138,8 +200,8 @@ export const RescateGame: React.FC<RescateGameProps> = ({
           rangerRef.current = startPos;
           setRangerPos(startPos);
         } else {
-          const clampedX = Math.max(28, Math.min(rect.width - 28, rangerRef.current.x));
-          const clampedY = Math.max(28, Math.min(rect.height - 28, rangerRef.current.y));
+          const clampedX = Math.max(24, Math.min(rect.width - 24, rangerRef.current.x));
+          const clampedY = Math.max(24, Math.min(rect.height - 24, rangerRef.current.y));
           rangerRef.current = { x: clampedX, y: clampedY };
           setRangerPos({ x: clampedX, y: clampedY });
         }
@@ -152,38 +214,22 @@ export const RescateGame: React.FC<RescateGameProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  // Derive responsive pixel coordinates for animals and torches from arenaSize
-  const animals: EndangeredAnimal[] = useMemo(
-    () =>
-      SANCTUARY_ANIMALS.map((a) => ({
-        ...a,
-        x: Math.round(a.xPct * arenaSize.width),
-        y: Math.round(a.yPct * arenaSize.height),
-        isRescued: rescuedIds.includes(a.id),
-      })),
-    [arenaSize, rescuedIds]
-  );
-
   const torches: PlantedTorch[] = useMemo(
     () =>
-      SANCTUARY_ANIMALS.filter((a) => rescuedIds.includes(a.id)).map((a) => ({
-        id: a.id,
-        xPct: a.xPct,
-        yPct: a.yPct,
-        x: Math.round(a.xPct * arenaSize.width),
-        y: Math.round(a.yPct * arenaSize.height),
-        animalName: a.name,
-        mayaName: a.mayaName,
-        animalEmoji: a.emoji,
+      torchesData.map((t) => ({
+        ...t,
+        x: Math.round(t.xPct * arenaSize.width),
+        y: Math.round(t.yPct * arenaSize.height),
       })),
-    [arenaSize, rescuedIds]
+    [torchesData, arenaSize]
   );
 
-  const rescuedCount = rescuedIds.length;
+  const rescuedCount = torchesData.length;
 
+  // Jungle stays noticeably darker until all 9 torches are lit
   const ambientDarknessOpacity = useMemo(() => {
     const fraction = rescuedCount / RESCUE_TARGET;
-    return Math.max(0.06, 0.94 - fraction * 0.88);
+    return Math.max(0.42, 0.96 - fraction * 0.54);
   }, [rescuedCount]);
 
   useEffect(() => {
@@ -199,7 +245,9 @@ export const RescateGame: React.FC<RescateGameProps> = ({
           clearInterval(timer);
           isRunningRef.current = false;
           soundService.playLifeLoss();
-          onFailureRef.current('Se agotó el tiempo. ¡Los animales de la selva aún necesitan que enciendas sus antorchas!');
+          onFailureRef.current(
+            'Se agotó el tiempo. ¡Los animales en movimiento de la selva aún necesitan que enciendas sus 9 antorchas!'
+          );
           return 0;
         }
         return prev - 1;
@@ -234,12 +282,13 @@ export const RescateGame: React.FC<RescateGameProps> = ({
     };
   }, []);
 
-  // Main game tick loop (stable interval with ref-based coordinates)
+  // Main game tick loop (updates ranger, roaming unrescued animals, and rescue collisions)
   useEffect(() => {
     const tickInterval = setInterval(() => {
       if (!isRunningRef.current || !jungleRef.current) return;
       const { width: W, height: H } = arenaSizeRef.current;
 
+      // 1. Ranger movement
       let dx = 0;
       let dy = 0;
       if (keysRef.current['arrowright'] || keysRef.current['d'] || touchDirRef.current['right']) dx += 1;
@@ -255,42 +304,77 @@ export const RescateGame: React.FC<RescateGameProps> = ({
         if (dx === 0 && dy === 0) targetPosRef.current = null;
       }
 
-      const nextX = Math.max(26, Math.min(W - 26, rangerRef.current.x + dx * RANGER_SPEED));
-      const nextY = Math.max(26, Math.min(H - 26, rangerRef.current.y + dy * RANGER_SPEED));
+      const nextX = Math.max(24, Math.min(W - 24, rangerRef.current.x + dx * RANGER_SPEED));
+      const nextY = Math.max(24, Math.min(H - 24, rangerRef.current.y + dy * RANGER_SPEED));
       rangerRef.current = { x: nextX, y: nextY };
       setRangerPos({ x: nextX, y: nextY });
 
-      for (const an of SANCTUARY_ANIMALS) {
-        if (rescuedIdsRef.current.includes(an.id)) continue;
+      // 2. Roaming animals + rescue collision check
+      const rescueRadius = Math.max(28, Math.min(38, W * 0.055));
+      let newlyRescued: AnimalState | null = null;
 
-        const ax = an.xPct * W;
-        const ay = an.yPct * H;
+      animalsRef.current = animalsRef.current.map((an) => {
+        if (an.isRescued) return an;
+
+        let nx = an.xPct + an.vx;
+        let ny = an.yPct + an.vy;
+        let nvx = an.vx;
+        let nvy = an.vy;
+
+        if (nx <= 0.08 || nx >= 0.92) {
+          nvx = -nvx;
+          nx = Math.max(0.08, Math.min(0.92, nx));
+        }
+        if (ny <= 0.11 || ny >= 0.89) {
+          nvy = -nvy;
+          ny = Math.max(0.11, Math.min(0.89, ny));
+        }
+
+        const ax = nx * W;
+        const ay = ny * H;
         const dist = Math.hypot(ax - nextX, ay - nextY);
-        const rescueRadius = Math.max(40, Math.min(56, W * 0.08));
 
-        if (dist < rescueRadius) {
-          soundService.playSuccess();
-          const nextRescued = [...rescuedIdsRef.current, an.id];
-          rescuedIdsRef.current = nextRescued;
-          setRescuedIds(nextRescued);
+        if (!newlyRescued && dist < rescueRadius) {
+          newlyRescued = { ...an, xPct: nx, yPct: ny, vx: nvx, vy: nvy, isRescued: true };
+          return newlyRescued;
+        }
 
-          let msg = `🔥 ¡Antorcha plantada! ${an.emoji} ${an.name} (${an.mayaName}) a salvo.`;
-          if (an.word) {
-            msg += ` En maya: ${an.word.maya} = ${an.word.es}.`;
-            if (!unlockedWordsRef.current.find((x) => x.maya === an.word!.maya)) {
-              unlockedWordsRef.current = [...unlockedWordsRef.current, an.word];
-            }
+        return { ...an, xPct: nx, yPct: ny, vx: nvx, vy: nvy };
+      });
+
+      setAnimalStates(animalsRef.current);
+
+      if (newlyRescued) {
+        const rescued = newlyRescued as AnimalState;
+        soundService.playSuccess();
+        rescuedIdsRef.current = [...rescuedIdsRef.current, rescued.id];
+        setTorchesData((prev) => [
+          ...prev,
+          {
+            id: rescued.id,
+            xPct: rescued.xPct,
+            yPct: rescued.yPct,
+            animalName: rescued.name,
+            mayaName: rescued.mayaName,
+            animalEmoji: rescued.emoji,
+          },
+        ]);
+
+        let msg = `🔥 ¡Antorcha plantada! ${rescued.emoji} ${rescued.name} (${rescued.mayaName}) a salvo.`;
+        if (rescued.word) {
+          msg += ` En maya: ${rescued.word.maya} = ${rescued.word.es}.`;
+          if (!unlockedWordsRef.current.find((x) => x.maya === rescued.word!.maya)) {
+            unlockedWordsRef.current = [...unlockedWordsRef.current, rescued.word];
           }
-          setTipMessage({ text: msg, type: 'ok' });
+        }
+        setTipMessage({ text: msg, type: 'ok' });
 
-          if (nextRescued.length >= RESCUE_TARGET) {
-            isRunningRef.current = false;
-            soundService.playFanfare();
-            winTimeoutRef.current = window.setTimeout(() => {
-              onSuccessRef.current(unlockedWordsRef.current);
-            }, 950);
-          }
-          break;
+        if (rescuedIdsRef.current.length >= RESCUE_TARGET) {
+          isRunningRef.current = false;
+          soundService.playFanfare();
+          winTimeoutRef.current = window.setTimeout(() => {
+            onSuccessRef.current(unlockedWordsRef.current);
+          }, 950);
         }
       }
     }, 36);
@@ -315,8 +399,9 @@ export const RescateGame: React.FC<RescateGameProps> = ({
     touchDirRef.current[dir] = true;
   };
 
-  const flashlightRadius = Math.max(95, Math.min(135, arenaSize.width * 0.22));
-  const torchLightRadius = Math.max(115, Math.min(155, arenaSize.width * 0.25));
+  // Tighter flashlight & torch glow radius so players actively sweep the dark canopy
+  const flashlightRadius = Math.max(72, Math.min(104, arenaSize.width * 0.16));
+  const torchLightRadius = Math.max(82, Math.min(116, arenaSize.width * 0.175));
 
   return (
     <div className="w-full max-w-4xl flex flex-col items-center gap-2.5 select-none">
@@ -327,7 +412,7 @@ export const RescateGame: React.FC<RescateGameProps> = ({
         onPointerMove={(e) => {
           if (e.buttons > 0) handlePointer(e);
         }}
-        className="relative w-full h-[44dvh] min-h-[245px] max-h-[370px] rounded-2xl sm:rounded-3xl overflow-hidden border-3 border-emerald-500/60 bg-gradient-to-b from-[#062014] via-[#04160d] to-[#020b06] shadow-2xl touch-none cursor-crosshair"
+        className="relative w-full h-[44dvh] min-h-[250px] max-h-[380px] rounded-2xl sm:rounded-3xl overflow-hidden border-3 border-emerald-500/60 bg-gradient-to-b from-[#062014] via-[#04160d] to-[#020b06] shadow-2xl touch-none cursor-crosshair"
       >
         {/* Background Jungle Environment Details */}
         <div className="absolute inset-0 pointer-events-none z-0">
@@ -343,30 +428,35 @@ export const RescateGame: React.FC<RescateGameProps> = ({
           <div className="absolute top-2/3 right-1/4 w-2 h-2 bg-emerald-300 rounded-full animate-ping" style={{ animationDelay: '1.2s' }} />
         </div>
 
-        {/* Stationary Endangered Animals */}
-        {animals.map((an) => {
+        {/* Roaming Endangered Animals */}
+        {animalStates.map((an) => {
           if (an.isRescued) return null;
-          const distToRanger = Math.hypot(an.x - rangerPos.x, an.y - rangerPos.y);
-          const isNearTorch = torches.some((t) => Math.hypot(an.x - t.x, an.y - t.y) < torchLightRadius);
-          const isSpotted = distToRanger < flashlightRadius + 10 || isNearTorch || ambientDarknessOpacity < 0.45;
+          const ax = an.xPct * arenaSize.width;
+          const ay = an.yPct * arenaSize.height;
+          const distToRanger = Math.hypot(ax - rangerPos.x, ay - rangerPos.y);
+          const isNearTorch = torches.some((t) => Math.hypot(ax - t.x, ay - t.y) < torchLightRadius);
+          const isSpotted = distToRanger < flashlightRadius + 6 || isNearTorch;
 
           return (
             <div
               key={an.id}
-              className={`absolute z-20 transition-all duration-300 pointer-events-none flex flex-col items-center ${
+              className={`absolute z-20 transition-opacity duration-200 pointer-events-none flex flex-col items-center ${
                 isSpotted ? 'opacity-100 scale-105' : 'opacity-0 scale-75'
               }`}
               style={{
-                left: `${an.x}px`,
-                top: `${an.y}px`,
+                left: `${ax}px`,
+                top: `${ay}px`,
                 transform: 'translate(-50%, -50%)',
               }}
             >
-              <div className="relative text-3xl sm:text-4xl filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)] animate-bounce" style={{ animationDuration: '2.5s' }}>
+              <div
+                className="relative text-2xl sm:text-3xl filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)]"
+                style={{ transform: an.vx < 0 ? 'scaleX(-1)' : 'scaleX(1)' }}
+              >
                 <span>{an.emoji}</span>
-                <span className="absolute -top-2.5 -right-2 text-xs animate-ping">🐾</span>
+                <span className="absolute -top-2 -right-2 text-[10px] animate-ping">🐾</span>
               </div>
-              <span className="mt-0.5 font-pixel text-[8px] px-2 py-0.5 rounded-full bg-slate-950/90 text-amber-300 border border-amber-400/60 whitespace-nowrap shadow-md">
+              <span className="mt-0.5 font-pixel text-[7px] px-2 py-0.5 rounded-md bg-slate-950/90 text-amber-300 border border-amber-400/60 whitespace-nowrap shadow-md">
                 {an.mayaName}
               </span>
             </div>
@@ -384,11 +474,11 @@ export const RescateGame: React.FC<RescateGameProps> = ({
               transform: 'translate(-50%, -50%)',
             }}
           >
-            <div className="absolute -inset-12 bg-amber-400/25 rounded-full blur-xl animate-pulse pointer-events-none" />
-            <div className="relative flex items-center gap-1.5 px-2.5 py-1 rounded-2xl bg-slate-950/90 border-2 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.5)]">
-              <span className="text-lg sm:text-xl anim-torch-fire">🔥</span>
-              <span className="text-xl sm:text-2xl">{torch.animalEmoji}</span>
-              <span className="font-pixel text-[7px] sm:text-[8px] text-emerald-300 whitespace-nowrap hidden sm:inline">
+            <div className="absolute -inset-10 bg-amber-400/20 rounded-full blur-xl animate-pulse pointer-events-none" />
+            <div className="relative flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-950/90 border-2 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.45)]">
+              <span className="text-base sm:text-lg anim-torch-fire">🔥</span>
+              <span className="text-lg sm:text-xl">{torch.animalEmoji}</span>
+              <span className="font-pixel text-[7px] text-emerald-300 whitespace-nowrap hidden sm:inline">
                 {torch.mayaName}
               </span>
             </div>
@@ -400,12 +490,12 @@ export const RescateGame: React.FC<RescateGameProps> = ({
           <defs>
             <radialGradient id="flashlight-grad" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#000000" stopOpacity="1" />
-              <stop offset="70%" stopColor="#000000" stopOpacity="0.85" />
+              <stop offset="65%" stopColor="#000000" stopOpacity="0.88" />
               <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
             </radialGradient>
             <radialGradient id="torch-grad" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#000000" stopOpacity="1" />
-              <stop offset="75%" stopColor="#000000" stopOpacity="0.9" />
+              <stop offset="70%" stopColor="#000000" stopOpacity="0.9" />
               <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
             </radialGradient>
             <mask id="jungle-fog-mask">
@@ -428,7 +518,7 @@ export const RescateGame: React.FC<RescateGameProps> = ({
 
         {/* Flashlight Glow Ring around Player */}
         <div
-          className="absolute z-[35] -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none border border-amber-300/30 shadow-[0_0_35px_rgba(254,240,138,0.22)]"
+          className="absolute z-[35] -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none border border-amber-300/30 shadow-[0_0_28px_rgba(254,240,138,0.2)]"
           style={{
             left: `${rangerPos.x}px`,
             top: `${rangerPos.y}px`,
@@ -443,7 +533,7 @@ export const RescateGame: React.FC<RescateGameProps> = ({
           style={{ left: `${rangerPos.x}px`, top: `${rangerPos.y}px` }}
         >
           <span>🧑🏽‍🌾</span>
-          <span className="font-pixel text-[7px] text-amber-300 bg-slate-950/90 px-1.5 py-0.5 rounded-full border border-amber-400/50">
+          <span className="font-pixel text-[7px] text-amber-300 bg-slate-950/90 px-1.5 py-0.5 rounded-md border border-amber-400/50">
             Guardián
           </span>
         </div>

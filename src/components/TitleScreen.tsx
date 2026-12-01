@@ -357,7 +357,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
             {/* NPC Guide Name with Real Portrait */}
             <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-800/60 border border-emerald-500/40">
-              <NPCAvatar variant="guide" name={npcGuide || 'Ixchel'} size="sm" />
+              <NPCAvatar variant="guide" size="sm" name={npcGuide || 'Ixchel'} />
               <div className="flex-1 min-w-0">
                 <label htmlFor="modal-pnpc" className="block text-xs font-bold text-slate-200 mb-1">
                   Nombre de tu Guía Ancestral (NPC):
