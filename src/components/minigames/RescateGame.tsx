@@ -8,6 +8,7 @@ interface RescateGameProps {
   onSuccess: (unlockedWords: VocabWord[]) => void;
   onFailure: (message: string) => void;
   onUpdateStats: (lives: number, goalCount: number, goalTarget: number, timeLeft: number) => void;
+  reviveSignal?: number;
 }
 
 interface EndangeredAnimalDef {
@@ -19,11 +20,13 @@ interface EndangeredAnimalDef {
   yPct: number;
   vx: number;
   vy: number;
+  agility: number;
   word?: VocabWord;
 }
 
 interface AnimalState extends EndangeredAnimalDef {
   isRescued: boolean;
+  isFleeing?: boolean;
 }
 
 interface PlantedTorch {
@@ -37,17 +40,18 @@ interface PlantedTorch {
   animalEmoji: string;
 }
 
-// 9 endangered species roaming smoothly inside the dark jungle
+// 9 endangered species well spread out across the jungle, always moving and actively fleeing your flashlight
 const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
   {
     id: 'baalam',
     name: 'Jaguar',
     mayaName: 'Báalam',
     emoji: '🐆',
-    xPct: 0.14,
-    yPct: 0.22,
-    vx: 0.0024,
-    vy: 0.0017,
+    xPct: 0.12,
+    yPct: 0.16,
+    vx: 0.0038,
+    vy: 0.0029,
+    agility: 1.25,
     word: { maya: 'báalam', es: 'jaguar', img: '🐆' },
   },
   {
@@ -55,10 +59,11 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Guacamaya roja',
     mayaName: "K'óok'",
     emoji: '🦜',
-    xPct: 0.85,
-    yPct: 0.20,
-    vx: -0.0028,
-    vy: 0.0019,
+    xPct: 0.88,
+    yPct: 0.16,
+    vx: -0.0041,
+    vy: 0.0030,
+    agility: 1.3,
     word: { maya: "k'óok'", es: 'guacamaya roja', img: '🦜' },
   },
   {
@@ -66,10 +71,11 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Mono araña',
     mayaName: "Ma'ax",
     emoji: '🐒',
-    xPct: 0.52,
-    yPct: 0.26,
-    vx: 0.0031,
-    vy: -0.0021,
+    xPct: 0.50,
+    yPct: 0.15,
+    vx: 0.0042,
+    vy: 0.0032,
+    agility: 1.35,
     word: { maya: "ma'ax", es: 'mono araña', img: '🐒' },
   },
   {
@@ -77,10 +83,11 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Pavo ocelado',
     mayaName: 'Kuuts',
     emoji: '🦃',
-    xPct: 0.16,
-    yPct: 0.78,
-    vx: 0.0021,
-    vy: -0.0020,
+    xPct: 0.13,
+    yPct: 0.84,
+    vx: 0.0032,
+    vy: -0.0031,
+    agility: 1.1,
     word: { maya: 'kuuts', es: 'pavo de monte', img: '🦃' },
   },
   {
@@ -88,10 +95,11 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Tortuga',
     mayaName: 'Áak',
     emoji: '🐢',
-    xPct: 0.84,
-    yPct: 0.80,
-    vx: -0.0015,
-    vy: -0.0013,
+    xPct: 0.87,
+    yPct: 0.84,
+    vx: -0.0026,
+    vy: -0.0024,
+    agility: 0.9,
     word: { maya: 'áak', es: 'tortuga', img: '🐢' },
   },
   {
@@ -99,10 +107,11 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Venado cola blanca',
     mayaName: 'Kéej',
     emoji: '🦌',
-    xPct: 0.34,
-    yPct: 0.44,
-    vx: -0.0029,
-    vy: 0.0022,
+    xPct: 0.22,
+    yPct: 0.48,
+    vx: -0.0040,
+    vy: 0.0035,
+    agility: 1.4,
     word: { maya: 'kéej', es: 'venado', img: '🦌' },
   },
   {
@@ -110,10 +119,11 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Tecolote maya',
     mayaName: "Tunkuruchu'",
     emoji: '🦉',
-    xPct: 0.72,
-    yPct: 0.45,
-    vx: -0.0022,
-    vy: -0.0025,
+    xPct: 0.78,
+    yPct: 0.48,
+    vx: -0.0035,
+    vy: -0.0033,
+    agility: 1.2,
     word: { maya: "tunkuruchu'", es: 'tecolote', img: '🦉' },
   },
   {
@@ -121,10 +131,11 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Serpiente coralillo',
     mayaName: 'Kaan',
     emoji: '🐍',
-    xPct: 0.46,
-    yPct: 0.82,
-    vx: 0.0026,
-    vy: -0.0018,
+    xPct: 0.48,
+    yPct: 0.86,
+    vx: 0.0037,
+    vy: -0.0029,
+    agility: 1.15,
     word: { maya: 'kaan', es: 'serpiente', img: '🐍' },
   },
   {
@@ -132,22 +143,24 @@ const SANCTUARY_ANIMALS: EndangeredAnimalDef[] = [
     name: 'Tapir',
     mayaName: "Tsíimin k'áax",
     emoji: '🐗',
-    xPct: 0.28,
-    yPct: 0.65,
-    vx: 0.0020,
-    vy: 0.0023,
+    xPct: 0.34,
+    yPct: 0.72,
+    vx: 0.0033,
+    vy: 0.0031,
+    agility: 1.15,
     word: { maya: "tsíimin k'áax", es: 'tapir', img: '🐗' },
   },
 ];
 
 const RESCUE_TARGET = SANCTUARY_ANIMALS.length;
 const TIME_LIMIT = 75;
-const RANGER_SPEED = 4.9;
+const RANGER_SPEED = 5.3;
 
 export const RescateGame: React.FC<RescateGameProps> = ({
   onSuccess,
   onFailure,
   onUpdateStats,
+  reviveSignal = 0,
 }) => {
   const jungleRef = useRef<HTMLDivElement>(null);
   const [arenaSize, setArenaSize] = useState({ width: 640, height: 320 });
@@ -160,11 +173,12 @@ export const RescateGame: React.FC<RescateGameProps> = ({
   >([]);
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
   const [tipMessage, setTipMessage] = useState<{ text: string; type: 'info' | 'ok' | 'bad' }>({
-    text: 'Explora la selva nocturna y rescata a las 9 especies en movimiento encendiendo sus antorchas.',
+    text: '¡Cuidado! Los 9 animales siempre caminan y escapan cuando los alumbras. ¡Acorrálalos!',
     type: 'info',
   });
 
   const isRunningRef = useRef(true);
+  const timeLeftRef = useRef(TIME_LIMIT);
   const arenaSizeRef = useRef(arenaSize);
   const rangerRef = useRef({ x: 320, y: 165 });
   const animalsRef = useRef<AnimalState[]>(
@@ -226,38 +240,49 @@ export const RescateGame: React.FC<RescateGameProps> = ({
 
   const rescuedCount = torchesData.length;
 
-  // Jungle stays noticeably darker until all 9 torches are lit
+  // Jungle stays dark until all 9 torches are lit
   const ambientDarknessOpacity = useMemo(() => {
     const fraction = rescuedCount / RESCUE_TARGET;
-    return Math.max(0.42, 0.96 - fraction * 0.54);
+    return Math.max(0.45, 0.96 - fraction * 0.51);
   }, [rescuedCount]);
 
   useEffect(() => {
     onUpdateStats(3, rescuedCount, RESCUE_TARGET, timeLeft);
   }, [rescuedCount, timeLeft, onUpdateStats]);
 
-  // Countdown timer
+  // Countdown timer (kept alive for +30s revival)
   useEffect(() => {
     const timer = setInterval(() => {
       if (!isRunningRef.current) return;
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          isRunningRef.current = false;
-          soundService.playLifeLoss();
-          onFailureRef.current(
-            'Se agotó el tiempo. ¡Los animales en movimiento de la selva aún necesitan que enciendas sus 9 antorchas!'
-          );
-          return 0;
-        }
-        return prev - 1;
-      });
+      const next = Math.max(0, timeLeftRef.current - 1);
+      timeLeftRef.current = next;
+      setTimeLeft(next);
+      if (next <= 0) {
+        isRunningRef.current = false;
+        soundService.playLifeLoss();
+        onFailureRef.current(
+          '¡Los animales escaparon en la noche! Sigue practicando y enciende las 9 antorchas a tiempo.'
+        );
+      }
     }, 1000);
     return () => {
       clearInterval(timer);
       if (winTimeoutRef.current) window.clearTimeout(winTimeoutRef.current);
     };
   }, []);
+
+  // Revive with +30s extra time keeping already lit torches
+  useEffect(() => {
+    if (reviveSignal <= 0) return;
+    isRunningRef.current = true;
+    const boosted = Math.max(0, timeLeftRef.current) + 30;
+    timeLeftRef.current = boosted;
+    setTimeLeft(boosted);
+    setTipMessage({
+      text: '⏱️ ¡+30s extra! Sigue iluminando a los animales que faltan.',
+      type: 'ok',
+    });
+  }, [reviveSignal]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -282,7 +307,7 @@ export const RescateGame: React.FC<RescateGameProps> = ({
     };
   }, []);
 
-  // Main game tick loop (updates ranger, roaming unrescued animals, and rescue collisions)
+  // Main game tick loop: ranger movement + autonomous wandering + active evasion + anti-clumping spread
   useEffect(() => {
     const tickInterval = setInterval(() => {
       if (!isRunningRef.current || !jungleRef.current) return;
@@ -309,37 +334,81 @@ export const RescateGame: React.FC<RescateGameProps> = ({
       rangerRef.current = { x: nextX, y: nextY };
       setRangerPos({ x: nextX, y: nextY });
 
-      // 2. Roaming animals + rescue collision check
-      const rescueRadius = Math.max(28, Math.min(38, W * 0.055));
+      // 2. Active fleeing, wandering, anti-clumping spread & rescue collision
+      const curBeamRadius = Math.max(72, Math.min(104, W * 0.16));
+      const detectRadius = curBeamRadius * 1.25;
+      const rescueRadius = Math.max(25, Math.min(34, W * 0.048));
       let newlyRescued: AnimalState | null = null;
+      const snapshot = animalsRef.current;
 
-      animalsRef.current = animalsRef.current.map((an) => {
+      animalsRef.current = snapshot.map((an, idx) => {
         if (an.isRescued) return an;
 
-        let nx = an.xPct + an.vx;
-        let ny = an.yPct + an.vy;
-        let nvx = an.vx;
-        let nvy = an.vy;
+        let nvx = an.vx + (Math.random() - 0.5) * 0.0007;
+        let nvy = an.vy + (Math.random() - 0.5) * 0.0007;
 
-        if (nx <= 0.08 || nx >= 0.92) {
-          nvx = -nvx;
-          nx = Math.max(0.08, Math.min(0.92, nx));
+        // Separation force so animals spread out instead of clumping on the same spot
+        for (let j = 0; j < snapshot.length; j++) {
+          if (j === idx || snapshot[j].isRescued) continue;
+          const ox = an.xPct - snapshot[j].xPct;
+          const oy = an.yPct - snapshot[j].yPct;
+          const sep = Math.hypot(ox, oy);
+          if (sep > 0.001 && sep < 0.22) {
+            const push = ((0.22 - sep) / 0.22) * 0.0014;
+            nvx += (ox / sep) * push;
+            nvy += (oy / sep) * push;
+          }
         }
-        if (ny <= 0.11 || ny >= 0.89) {
-          nvy = -nvy;
-          ny = Math.max(0.11, Math.min(0.89, ny));
+
+        // Evasion force: run away when the guardian's light gets near!
+        const axPx = an.xPct * W;
+        const ayPx = an.yPct * H;
+        const awayX = axPx - nextX;
+        const awayY = ayPx - nextY;
+        const distToRanger = Math.hypot(awayX, awayY);
+        const isFleeing = distToRanger < detectRadius;
+
+        if (isFleeing && distToRanger > 1) {
+          const fleeStrength = 0.0038 * an.agility;
+          const ux = awayX / distToRanger;
+          const uy = awayY / distToRanger;
+          // Evade directly away + slight diagonal weave so chasing feels dynamic
+          nvx += ux * fleeStrength - uy * 0.0009;
+          nvy += uy * fleeStrength + ux * 0.0009;
         }
 
-        const ax = nx * W;
-        const ay = ny * H;
-        const dist = Math.hypot(ax - nextX, ay - nextY);
+        // Clamp speed smoothly (faster when fleeing, steady when roaming)
+        const maxSpeed = (isFleeing ? 0.0086 : 0.0048) * an.agility;
+        const speedMag = Math.hypot(nvx, nvy);
+        if (speedMag > maxSpeed) {
+          nvx = (nvx / speedMag) * maxSpeed;
+          nvy = (nvy / speedMag) * maxSpeed;
+        } else if (speedMag < 0.0022) {
+          const scale = 0.0028 / Math.max(0.0001, speedMag);
+          nvx *= scale;
+          nvy *= scale;
+        }
 
-        if (!newlyRescued && dist < rescueRadius) {
+        let nx = an.xPct + nvx;
+        let ny = an.yPct + nvy;
+
+        // Soft bounce off jungle edges (and steer back inside if cornered while fleeing)
+        if (nx <= 0.07 || nx >= 0.93) {
+          nvx = -nvx * 0.95;
+          nx = Math.max(0.07, Math.min(0.93, nx));
+        }
+        if (ny <= 0.10 || ny >= 0.90) {
+          nvy = -nvy * 0.95;
+          ny = Math.max(0.10, Math.min(0.90, ny));
+        }
+
+        const newDist = Math.hypot(nx * W - nextX, ny * H - nextY);
+        if (!newlyRescued && newDist < rescueRadius) {
           newlyRescued = { ...an, xPct: nx, yPct: ny, vx: nvx, vy: nvy, isRescued: true };
           return newlyRescued;
         }
 
-        return { ...an, xPct: nx, yPct: ny, vx: nvx, vy: nvy };
+        return { ...an, xPct: nx, yPct: ny, vx: nvx, vy: nvy, isFleeing };
       });
 
       setAnimalStates(animalsRef.current);
@@ -399,7 +468,6 @@ export const RescateGame: React.FC<RescateGameProps> = ({
     touchDirRef.current[dir] = true;
   };
 
-  // Tighter flashlight & torch glow radius so players actively sweep the dark canopy
   const flashlightRadius = Math.max(72, Math.min(104, arenaSize.width * 0.16));
   const torchLightRadius = Math.max(82, Math.min(116, arenaSize.width * 0.175));
 
@@ -418,7 +486,7 @@ export const RescateGame: React.FC<RescateGameProps> = ({
         <div className="absolute inset-0 pointer-events-none z-0">
           <div className="absolute top-4 left-1/2 -translate-x-1/2 opacity-30 flex flex-col items-center">
             <span className="text-4xl sm:text-5xl text-amber-500/40">𓉞</span>
-            <span className="font-pixel text-[8px] sm:text-[9px] text-emerald-400/50">K'ÁAX SAGRADO</span>
+            <span className="font-pixel text-[8px] sm:text-[9px] text-emerald-400/50">K&apos;ÁAX SAGRADO</span>
           </div>
           <div className="absolute top-6 left-8 text-3xl opacity-50">🌴</div>
           <div className="absolute top-12 right-10 text-3xl opacity-50">🌿</div>
@@ -428,7 +496,7 @@ export const RescateGame: React.FC<RescateGameProps> = ({
           <div className="absolute top-2/3 right-1/4 w-2 h-2 bg-emerald-300 rounded-full animate-ping" style={{ animationDelay: '1.2s' }} />
         </div>
 
-        {/* Roaming Endangered Animals */}
+        {/* Roaming & Fleeing Endangered Animals */}
         {animalStates.map((an) => {
           if (an.isRescued) return null;
           const ax = an.xPct * arenaSize.width;
@@ -440,7 +508,7 @@ export const RescateGame: React.FC<RescateGameProps> = ({
           return (
             <div
               key={an.id}
-              className={`absolute z-20 transition-opacity duration-200 pointer-events-none flex flex-col items-center ${
+              className={`absolute z-20 transition-opacity duration-150 pointer-events-none flex flex-col items-center ${
                 isSpotted ? 'opacity-100 scale-105' : 'opacity-0 scale-75'
               }`}
               style={{
@@ -454,7 +522,13 @@ export const RescateGame: React.FC<RescateGameProps> = ({
                 style={{ transform: an.vx < 0 ? 'scaleX(-1)' : 'scaleX(1)' }}
               >
                 <span>{an.emoji}</span>
-                <span className="absolute -top-2 -right-2 text-[10px] animate-ping">🐾</span>
+                {an.isFleeing ? (
+                  <span className="absolute -top-2.5 -right-2 text-[10px] font-black text-amber-300 animate-bounce">
+                    💨
+                  </span>
+                ) : (
+                  <span className="absolute -top-2 -right-2 text-[10px] animate-ping">🐾</span>
+                )}
               </div>
               <span className="mt-0.5 font-pixel text-[7px] px-2 py-0.5 rounded-md bg-slate-950/90 text-amber-300 border border-amber-400/60 whitespace-nowrap shadow-md">
                 {an.mayaName}

@@ -198,11 +198,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
 
         {/* Scenery Miniatures scattered dynamically with gentle floating */}
-        <div className="absolute bottom-9 left-[2%] sm:left-[5%] z-20 w-16 sm:w-22 anim-scenery-bob hover:scale-110 transition-transform">
+        <div className="absolute bottom-7 left-[2%] sm:left-[5%] z-20 w-16 sm:w-24 anim-scenery-bob hover:scale-110 transition-transform">
           <img
-            src="./assets/aistudio/CHEEM__Aventura_sobre_el_agua_e41c5e12.png"
-            alt="Cheém"
-            className="w-full h-auto filter drop-shadow-[0_5px_4px_rgba(0,0,0,0.55)] rounded-lg"
+            src="./assets/escenarios/mercado.png"
+            alt="El Mercado Maya"
+            className="w-full h-auto filter drop-shadow-[0_5px_4px_rgba(0,0,0,0.55)] image-rendering-pixelated"
           />
         </div>
 
@@ -397,14 +397,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         <div className="font-pixel text-[8px] md:text-[9px] text-emerald-950 font-bold">
           <span>🌱</span> CADA RESPUESTA TE ACERCA A UN MUNDO MEJOR <span>🌎</span>
         </div>
-        <div className="flex items-center gap-4 text-[11px] text-emerald-900 font-semibold">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] sm:text-[11px] text-emerald-900 font-semibold px-2">
           <span className="flex items-center gap-1">
-            <Compass className="w-3.5 h-3.5 text-emerald-800" />
-            <span>Presiona [Enter] en tu teclado para comenzar</span>
+            <Compass className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
+            <span>Presiona [Enter] o toca para comenzar</span>
           </span>
-          <span>·</span>
+          <span className="hidden sm:inline">·</span>
           <span className="flex items-center gap-1">
-            <Shield className="w-3.5 h-3.5 text-emerald-800" />
+            <Shield className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
             <span>9 Santuarios y MayaTets</span>
           </span>
         </div>

@@ -87,6 +87,7 @@ export default function App() {
   const [activeLevelIndex, setActiveLevelIndex] = useState<number | null>(null);
   const [showIntroModal, setShowIntroModal] = useState(false);
   const [gameKey, setGameKey] = useState(1);
+  const [reviveSignal, setReviveSignal] = useState(0);
 
   // HUD stats for current game
   const [hudStats, setHudStats] = useState({
@@ -117,10 +118,11 @@ export default function App() {
   };
 
   // Unlock Guardian Achievement
-  const unlockAchievement = useCallback((achId: string) => {
-    setUnlockedAchievements((prev) => {
-      if (prev.includes(achId)) return prev;
-      const next = [...prev, achId];
+  const unlockAchievement = useCallback(
+    (achId: string) => {
+      if (unlockedAchievements.includes(achId)) return;
+      const next = [...unlockedAchievements, achId];
+      setUnlockedAchievements(next);
       try {
         localStorage.setItem('ukaax-achievements', JSON.stringify(next));
       } catch {}
@@ -130,9 +132,9 @@ export default function App() {
         setAchievementToast(ach);
         setTimeout(() => setAchievementToast(null), 4500);
       }
-      return next;
-    });
-  }, []);
+    },
+    [unlockedAchievements]
+  );
 
   // Reset all progress (confirmed via in-app modal in MapSelectScreen)
   const handleResetProgress = () => {
@@ -227,10 +229,22 @@ export default function App() {
     setShowIntroModal(true);
   };
 
-  // Launch into actual minigame play area
+  // Launch into actual minigame play area (always start with 3 fresh attempts)
   const handleStartMinigameNow = () => {
+    if (activeLevelIndex !== null) {
+      const lvl = LEVELS[activeLevelIndex];
+      setAttemptsUsed((prev) => {
+        if (!prev[lvl.id]) return prev;
+        const next = { ...prev, [lvl.id]: 0 };
+        try {
+          localStorage.setItem('ukaax-attempts', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    }
     setShowIntroModal(false);
     setGameKey((k) => k + 1);
+    setReviveSignal(0);
     setActiveUnlockedWords([]);
     setShowVocabModal(false);
     setResultModalData(null);
@@ -261,6 +275,16 @@ export default function App() {
     try {
       localStorage.setItem('ukaax-completed', JSON.stringify(nextCompleted));
     } catch {}
+
+    // Reset failed attempts for clean future replays
+    setAttemptsUsed((prev) => {
+      if (!prev[currentLevel.id]) return prev;
+      const next = { ...prev, [currentLevel.id]: 0 };
+      try {
+        localStorage.setItem('ukaax-attempts', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
 
     // Check Guardian Achievement unlocks
     if (currentLevel.id === 'kaax') {
@@ -319,7 +343,19 @@ export default function App() {
       localStorage.setItem('ukaax-attempts', JSON.stringify(updatedAttempts));
     } catch {}
 
-    // Show vocab question modal from dictionary on loss of lives!
+    if (nextTries >= 3) {
+      setResultModalData({
+        won: false,
+        message:
+          message ||
+          (language === 'es'
+            ? 'Has agotado tus 3 oportunidades en este santuario.'
+            : 'You have used all 3 attempts in this sanctuary.'),
+      });
+      return;
+    }
+
+    // Show vocab question modal from dictionary on loss of lives/time for +30s second chance!
     setFailureMessage(message);
     setShowVocabModal(true);
   };
@@ -527,6 +563,7 @@ export default function App() {
                     onSuccess={handleMinigameSuccess}
                     onFailure={handleMinigameFailure}
                     onUpdateStats={handleUpdateStats}
+                    reviveSignal={reviveSignal}
                   />
                 )}
                 {currentLevel.type === 'clasifica' && (
@@ -536,6 +573,7 @@ export default function App() {
                     onSuccess={handleMinigameSuccess}
                     onFailure={handleMinigameFailure}
                     onUpdateStats={handleUpdateStats}
+                    reviveSignal={reviveSignal}
                   />
                 )}
                 {currentLevel.type === 'siembra' && (
@@ -545,6 +583,7 @@ export default function App() {
                     onSuccess={handleMinigameSuccess}
                     onFailure={handleMinigameFailure}
                     onUpdateStats={handleUpdateStats}
+                    reviveSignal={reviveSignal}
                   />
                 )}
                 {currentLevel.type === 'gotas' && (
@@ -554,6 +593,7 @@ export default function App() {
                     onSuccess={handleMinigameSuccess}
                     onFailure={handleMinigameFailure}
                     onUpdateStats={handleUpdateStats}
+                    reviveSignal={reviveSignal}
                   />
                 )}
                 {currentLevel.type === 'rescate' && (
@@ -563,6 +603,7 @@ export default function App() {
                     onSuccess={handleMinigameSuccess}
                     onFailure={handleMinigameFailure}
                     onUpdateStats={handleUpdateStats}
+                    reviveSignal={reviveSignal}
                   />
                 )}
                 {currentLevel.type === 'memory' && (
@@ -572,6 +613,7 @@ export default function App() {
                     onSuccess={handleMinigameSuccess}
                     onFailure={handleMinigameFailure}
                     onUpdateStats={handleUpdateStats}
+                    reviveSignal={reviveSignal}
                   />
                 )}
                 {currentLevel.type === 'spell' && (
@@ -581,6 +623,7 @@ export default function App() {
                     onSuccess={handleMinigameSuccess}
                     onFailure={handleMinigameFailure}
                     onUpdateStats={handleUpdateStats}
+                    reviveSignal={reviveSignal}
                   />
                 )}
                 {currentLevel.type === 'market' && (
@@ -590,6 +633,7 @@ export default function App() {
                     onSuccess={handleMinigameSuccess}
                     onFailure={handleMinigameFailure}
                     onUpdateStats={handleUpdateStats}
+                    reviveSignal={reviveSignal}
                   />
                 )}
                 {currentLevel.type === 'temple' && (
@@ -599,6 +643,7 @@ export default function App() {
                     onSuccess={handleMinigameSuccess}
                     onFailure={handleMinigameFailure}
                     onUpdateStats={handleUpdateStats}
+                    reviveSignal={reviveSignal}
                   />
                 )}
               </div>
@@ -621,6 +666,24 @@ export default function App() {
                 attemptsLeft={Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0))}
                 language={language}
                 companion={currentLevel.companion}
+                onRevive={(newWord) => {
+                  setShowVocabModal(false);
+                  if (newWord) {
+                    setActiveUnlockedWords((prev) => {
+                      if (prev.find((w) => w.maya === newWord.maya)) return prev;
+                      return [...prev, newWord];
+                    });
+                    setAllGlossary((prev) => {
+                      if (prev.find((w) => w.maya === newWord.maya)) return prev;
+                      const next = [...prev, newWord];
+                      try {
+                        localStorage.setItem('ukaax-glossary', JSON.stringify(next));
+                      } catch {}
+                      return next;
+                    });
+                  }
+                  setReviveSignal((s) => s + 1);
+                }}
                 onContinue={(newWord) => {
                   setShowVocabModal(false);
                   if (newWord) {
@@ -639,6 +702,7 @@ export default function App() {
                   }
                   const remaining = Math.max(0, 3 - (attemptsUsed[currentLevel.id] || 0));
                   if (remaining > 0) {
+                    setReviveSignal(0);
                     setGameKey((k) => k + 1);
                   } else {
                     setResultModalData({
@@ -668,7 +732,17 @@ export default function App() {
                 language={language}
                 companion={currentLevel.companion}
                 onRetry={() => {
+                  if (currentLevel) {
+                    setAttemptsUsed((prev) => {
+                      const next = { ...prev, [currentLevel.id]: 0 };
+                      try {
+                        localStorage.setItem('ukaax-attempts', JSON.stringify(next));
+                      } catch {}
+                      return next;
+                    });
+                  }
                   setResultModalData(null);
+                  setReviveSignal(0);
                   setGameKey((k) => k + 1);
                 }}
                 onContinue={() => {

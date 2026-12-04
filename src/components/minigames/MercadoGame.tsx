@@ -8,19 +8,23 @@ interface MercadoGameProps {
   onSuccess: (unlockedWords: VocabWord[]) => void;
   onFailure: (message: string) => void;
   onUpdateStats: (lives: number, goalCount: number, goalTarget: number, timeLeft: number) => void;
+  reviveSignal?: number;
 }
 
 const MISSIONS_TARGET = 6;
-const TIME_LIMIT = 120;
+const MAX_LIVES = 3;
+const TIME_LIMIT = 90;
 
 export const MercadoGame: React.FC<MercadoGameProps> = ({
   level,
   onSuccess,
   onFailure,
   onUpdateStats,
+  reviveSignal = 0,
 }) => {
   const [missions, setMissions] = useState<VocabWord[]>([]);
   const [currentRound, setCurrentRound] = useState(0);
+  const [lives, setLives] = useState(MAX_LIVES);
   const [options, setOptions] = useState<VocabWord[]>([]);
   const [mistakesThisRound, setMistakesThisRound] = useState(0);
   const [disabledOptions, setDisabledOptions] = useState<string[]>([]);
@@ -29,6 +33,8 @@ export const MercadoGame: React.FC<MercadoGameProps> = ({
   const [solvedItem, setSolvedItem] = useState<string | null>(null);
 
   const isRunningRef = useRef(true);
+  const timeLeftRef = useRef(TIME_LIMIT);
+  const livesRef = useRef(MAX_LIVES);
   const unlockedWordsRef = useRef<VocabWord[]>([]);
   const roundTimerRef = useRef<number | null>(null);
   const onSuccessRef = useRef(onSuccess);
@@ -38,29 +44,42 @@ export const MercadoGame: React.FC<MercadoGameProps> = ({
 
   // Sync to HUD
   useEffect(() => {
-    onUpdateStats(3, currentRound, MISSIONS_TARGET, timeLeft);
-  }, [currentRound, timeLeft, onUpdateStats]);
+    onUpdateStats(lives, currentRound, MISSIONS_TARGET, timeLeft);
+  }, [lives, currentRound, timeLeft, onUpdateStats]);
 
-  // Timer countdown
+  // Timer countdown (kept alive for +30s revival)
   useEffect(() => {
     const timer = setInterval(() => {
       if (!isRunningRef.current) return;
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          isRunningRef.current = false;
-          soundService.playLifeLoss();
-          onFailureRef.current('Se acabó el tiempo del mercado. ¡Vuelve a intentarlo!');
-          return 0;
-        }
-        return prev - 1;
-      });
+      const next = Math.max(0, timeLeftRef.current - 1);
+      timeLeftRef.current = next;
+      setTimeLeft(next);
+      if (next <= 0) {
+        isRunningRef.current = false;
+        soundService.playLifeLoss();
+        onFailureRef.current('Se acabó el tiempo del mercado. ¡Vuelve a intentarlo!');
+      }
     }, 1000);
     return () => {
       clearInterval(timer);
       if (roundTimerRef.current) window.clearTimeout(roundTimerRef.current);
     };
   }, []);
+
+  // Revive with +30s extra time & full hearts while keeping completed orders
+  useEffect(() => {
+    if (reviveSignal <= 0) return;
+    isRunningRef.current = true;
+    livesRef.current = MAX_LIVES;
+    setLives(MAX_LIVES);
+    setDisabledOptions([]);
+    setMistakesThisRound(0);
+    setSolvedItem(null);
+    const boosted = Math.max(0, timeLeftRef.current) + 30;
+    timeLeftRef.current = boosted;
+    setTimeLeft(boosted);
+    setStatusSubtitle('⏱️ ¡+30s extra y corazones restaurados! Elige el producto correcto.');
+  }, [reviveSignal]);
 
   // Setup missions
   useEffect(() => {
@@ -109,17 +128,31 @@ export const MercadoGame: React.FC<MercadoGameProps> = ({
         }
       }, 950);
     } else {
-      soundService.playError();
+      soundService.playLifeLoss();
+      const nextLives = Math.max(0, livesRef.current - 1);
+      livesRef.current = nextLives;
+      setLives(nextLives);
+
       setDisabledOptions((prev) => [...prev, item.maya]);
       const nextMistakes = mistakesThisRound + 1;
       setMistakesThisRound(nextMistakes);
 
-      if (nextMistakes >= 2) {
+      if (nextLives <= 0) {
+        isRunningRef.current = false;
         setStatusSubtitle(
-          `Pista: «${targetWord.maya}» significa «${targetWord.es}». Busca ese producto.`
+          `¡Sin corazones! «${targetWord.maya}» significaba «${targetWord.es}».`
+        );
+        roundTimerRef.current = window.setTimeout(() => {
+          onFailureRef.current(
+            `Te quedaste sin vidas en el mercado. «${targetWord.maya}» es «${targetWord.es}».`
+          );
+        }, 850);
+      } else if (nextMistakes >= 2) {
+        setStatusSubtitle(
+          `Pierdes 1 ❤️ · Pista: «${targetWord.maya}» significa «${targetWord.es}».`
         );
       } else {
-        setStatusSubtitle('Ese no era. ¡Inténtalo de nuevo!');
+        setStatusSubtitle('Ese producto no era (-1 ❤️). ¡Inténtalo de nuevo!');
       }
     }
   };

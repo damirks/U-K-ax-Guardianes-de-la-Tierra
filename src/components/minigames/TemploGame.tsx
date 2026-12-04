@@ -9,6 +9,7 @@ interface TemploGameProps {
   onSuccess: (unlockedWords: VocabWord[]) => void;
   onFailure: (message: string) => void;
   onUpdateStats: (lives: number, goalCount: number, goalTarget: number, timeLeft: number) => void;
+  reviveSignal?: number;
 }
 
 const DOOR_NAMES = [
@@ -22,6 +23,7 @@ export const TemploGame: React.FC<TemploGameProps> = ({
   onSuccess,
   onFailure,
   onUpdateStats,
+  reviveSignal = 0,
 }) => {
   const [door, setDoor] = useState(0);
   const [lives, setLives] = useState(3);
@@ -69,6 +71,17 @@ export const TemploGame: React.FC<TemploGameProps> = ({
       if (stepTimerRef.current) window.clearTimeout(stepTimerRef.current);
     };
   }, []);
+
+  // Revive with full hearts at current door
+  useEffect(() => {
+    if (reviveSignal <= 0) return;
+    isRunningRef.current = true;
+    livesRef.current = 3;
+    setLives(3);
+    setFeedback(null);
+    setSpellAnswer([]);
+    setSpellTiles((prev) => prev.map((t) => ({ ...t, isUsed: false })));
+  }, [reviveSignal]);
 
   // Sync to HUD
   useEffect(() => {

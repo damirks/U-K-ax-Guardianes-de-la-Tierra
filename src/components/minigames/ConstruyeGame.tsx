@@ -8,19 +8,23 @@ interface ConstruyeGameProps {
   onSuccess: (unlockedWords: VocabWord[]) => void;
   onFailure: (message: string) => void;
   onUpdateStats: (lives: number, goalCount: number, goalTarget: number, timeLeft: number) => void;
+  reviveSignal?: number;
 }
 
 const WORDS_TARGET = 6;
-const TIME_LIMIT = 140;
+const MAX_LIVES = 3;
+const TIME_LIMIT = 110;
 
 export const ConstruyeGame: React.FC<ConstruyeGameProps> = ({
   level,
   onSuccess,
   onFailure,
   onUpdateStats,
+  reviveSignal = 0,
 }) => {
   const [wordList, setWordList] = useState<VocabWord[]>([]);
   const [currentRound, setCurrentRound] = useState(0);
+  const [lives, setLives] = useState(MAX_LIVES);
   const [tiles, setTiles] = useState<{ char: string; isUsed: boolean }[]>([]);
   const [answer, setAnswer] = useState<{ char: string; tileIndex: number }[]>([]);
   const [hintLevel, setHintLevel] = useState(0);
@@ -28,6 +32,8 @@ export const ConstruyeGame: React.FC<ConstruyeGameProps> = ({
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
 
   const isRunningRef = useRef(true);
+  const timeLeftRef = useRef(TIME_LIMIT);
+  const livesRef = useRef(MAX_LIVES);
   const unlockedWordsRef = useRef<VocabWord[]>([]);
   const stepTimeoutRef = useRef<number | null>(null);
   const onSuccessRef = useRef(onSuccess);
@@ -37,29 +43,41 @@ export const ConstruyeGame: React.FC<ConstruyeGameProps> = ({
 
   // Sync to HUD
   useEffect(() => {
-    onUpdateStats(3, currentRound, WORDS_TARGET, timeLeft);
-  }, [currentRound, timeLeft, onUpdateStats]);
+    onUpdateStats(lives, currentRound, WORDS_TARGET, timeLeft);
+  }, [lives, currentRound, timeLeft, onUpdateStats]);
 
-  // Countdown timer
+  // Countdown timer (kept alive for +30s revival)
   useEffect(() => {
     const timer = setInterval(() => {
       if (!isRunningRef.current) return;
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          isRunningRef.current = false;
-          soundService.playLifeLoss();
-          onFailureRef.current('Se acabó el tiempo. ¡Vuelve a intentarlo!');
-          return 0;
-        }
-        return prev - 1;
-      });
+      const next = Math.max(0, timeLeftRef.current - 1);
+      timeLeftRef.current = next;
+      setTimeLeft(next);
+      if (next <= 0) {
+        isRunningRef.current = false;
+        soundService.playLifeLoss();
+        onFailureRef.current('Se acabó el tiempo. ¡Vuelve a intentarlo!');
+      }
     }, 1000);
     return () => {
       clearInterval(timer);
       if (stepTimeoutRef.current) window.clearTimeout(stepTimeoutRef.current);
     };
   }, []);
+
+  // Revive with +30s extra time & full hearts while keeping solved words
+  useEffect(() => {
+    if (reviveSignal <= 0) return;
+    isRunningRef.current = true;
+    livesRef.current = MAX_LIVES;
+    setLives(MAX_LIVES);
+    setAnswer([]);
+    setTiles((prev) => prev.map((t) => ({ ...t, isUsed: false })));
+    setFeedback(null);
+    const boosted = Math.max(0, timeLeftRef.current) + 30;
+    timeLeftRef.current = boosted;
+    setTimeLeft(boosted);
+  }, [reviveSignal]);
 
   // Pick 6 random words on start
   useEffect(() => {
@@ -123,7 +141,11 @@ export const ConstruyeGame: React.FC<ConstruyeGameProps> = ({
           }
         }, 950);
       } else {
-        soundService.playError();
+        soundService.playLifeLoss();
+        const nextLives = Math.max(0, livesRef.current - 1);
+        livesRef.current = nextLives;
+        setLives(nextLives);
+
         const nextHint = hintLevel + 1;
         setHintLevel(nextHint);
         const hintPrefix =
@@ -131,16 +153,28 @@ export const ConstruyeGame: React.FC<ConstruyeGameProps> = ({
           currentWord.maya[0];
 
         setFeedback({
-          text: `Así no es. Pista: empieza con “${hintPrefix}…”`,
+          text:
+            nextLives <= 0
+              ? `¡Sin vidas! La palabra correcta era «${currentWord.maya}».`
+              : `Así no es (-1 ❤️). Pista: empieza con “${hintPrefix}…”`,
           isError: true,
         });
 
-        stepTimeoutRef.current = window.setTimeout(() => {
-          if (!isRunningRef.current) return;
-          setAnswer([]);
-          setTiles((prev) => prev.map((t) => ({ ...t, isUsed: false })));
-          setFeedback(null);
-        }, 1100);
+        if (nextLives <= 0) {
+          isRunningRef.current = false;
+          stepTimeoutRef.current = window.setTimeout(() => {
+            onFailureRef.current(
+              `Te quedaste sin vidas. La palabra correcta era «${currentWord.maya}» (${currentWord.es}).`
+            );
+          }, 900);
+        } else {
+          stepTimeoutRef.current = window.setTimeout(() => {
+            if (!isRunningRef.current) return;
+            setAnswer([]);
+            setTiles((prev) => prev.map((t) => ({ ...t, isUsed: false })));
+            setFeedback(null);
+          }, 1100);
+        }
       }
     }
   };

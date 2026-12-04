@@ -142,7 +142,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
         }`}
       >
         {/* Lives / Opportunities */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <div className="flex items-center gap-0.5 sm:gap-1">
             {Array.from({ length: maxLives }).map((_, i) => {
               const isBreaking = breakingIndices.includes(i);
@@ -163,6 +163,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               );
             })}
           </div>
+          <span className="text-[10px] font-semibold text-amber-300/90 tabular-nums sm:hidden px-1.5 py-0.5 rounded-md bg-slate-950/75 border border-amber-400/35">
+            {attemptsLeft}/3
+          </span>
           <span className="text-[10px] text-amber-300/85 tabular-nums hidden sm:inline">
             {language === 'es' ? `Intentos: ${attemptsLeft}/3` : `Tries: ${attemptsLeft}/3`}
           </span>

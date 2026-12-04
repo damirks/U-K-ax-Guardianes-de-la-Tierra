@@ -8,6 +8,7 @@ interface CanoaGameProps {
   onSuccess: (unlockedWords: VocabWord[]) => void;
   onFailure: (message: string) => void;
   onUpdateStats: (lives: number, goalCount: number, goalTarget: number, timeLeft: number) => void;
+  reviveSignal?: number;
 }
 
 interface RiverItem {
@@ -23,13 +24,14 @@ interface RiverItem {
 
 const WIN_TARGET = 12;
 const MAX_LIVES = 3;
-const TIME_LIMIT = 120;
+const TIME_LIMIT = 60;
 const BOAT_SPEED = 4.2;
 
 export const CanoaGame: React.FC<CanoaGameProps> = ({
   onSuccess,
   onFailure,
   onUpdateStats,
+  reviveSignal = 0,
 }) => {
   const riverRef = useRef<HTMLDivElement>(null);
   const [boatPos, setBoatPos] = useState({ x: 40, y: 110 });
@@ -52,6 +54,7 @@ export const CanoaGame: React.FC<CanoaGameProps> = ({
   const touchDirRef = useRef<{ [key: string]: boolean }>({});
   const targetPosRef = useRef<{ x: number; y: number } | null>(null);
   const isRunningRef = useRef(true);
+  const timeLeftRef = useRef(TIME_LIMIT);
   const nextIdRef = useRef(1);
 
   const onSuccessRef = useRef(onSuccess);
@@ -64,23 +67,36 @@ export const CanoaGame: React.FC<CanoaGameProps> = ({
     onUpdateStats(lives, collected, WIN_TARGET, timeLeft);
   }, [lives, collected, timeLeft, onUpdateStats]);
 
-  // Countdown timer
+  // Countdown timer (kept alive for +30s revival)
   useEffect(() => {
     const timer = setInterval(() => {
       if (!isRunningRef.current) return;
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          isRunningRef.current = false;
-          soundService.playLifeLoss();
-          onFailureRef.current('Se acabó el tiempo. ¡Vuelve a intentarlo!');
-          return 0;
-        }
-        return prev - 1;
-      });
+      const next = Math.max(0, timeLeftRef.current - 1);
+      timeLeftRef.current = next;
+      setTimeLeft(next);
+      if (next <= 0) {
+        isRunningRef.current = false;
+        soundService.playLifeLoss();
+        onFailureRef.current('Se acabó el tiempo. ¡Vuelve a intentarlo!');
+      }
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Revive with +30s extra time & full hearts while keeping collected progress
+  useEffect(() => {
+    if (reviveSignal <= 0) return;
+    isRunningRef.current = true;
+    livesRef.current = MAX_LIVES;
+    setLives(MAX_LIVES);
+    const boosted = Math.max(0, timeLeftRef.current) + 30;
+    timeLeftRef.current = boosted;
+    setTimeLeft(boosted);
+    setTipMessage({
+      text: '⏱️ ¡+30s extra y corazones restaurados! Sigue recogiendo la basura.',
+      type: 'ok',
+    });
+  }, [reviveSignal]);
 
   // Keyboard controls
   useEffect(() => {

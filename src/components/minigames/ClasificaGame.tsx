@@ -8,6 +8,7 @@ interface ClasificaGameProps {
   onSuccess: (unlockedWords: VocabWord[]) => void;
   onFailure: (message: string) => void;
   onUpdateStats: (lives: number, goalCount: number, goalTarget: number, timeLeft: number) => void;
+  reviveSignal?: number;
 }
 
 interface FallingItem {
@@ -27,6 +28,7 @@ export const ClasificaGame: React.FC<ClasificaGameProps> = ({
   onSuccess,
   onFailure,
   onUpdateStats,
+  reviveSignal = 0,
 }) => {
   const fieldRef = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState<FallingItem[]>([]);
@@ -40,6 +42,7 @@ export const ClasificaGame: React.FC<ClasificaGameProps> = ({
   });
 
   const isRunningRef = useRef(true);
+  const timeLeftRef = useRef(TIME_LIMIT);
   const nextIdRef = useRef(1);
   const itemsRef = useRef<FallingItem[]>([]);
   const selectedIdRef = useRef<number | null>(null);
@@ -59,23 +62,37 @@ export const ClasificaGame: React.FC<ClasificaGameProps> = ({
     onUpdateStats(lives, classified, WIN_TARGET, timeLeft);
   }, [lives, classified, timeLeft, onUpdateStats]);
 
-  // Countdown timer
+  // Countdown timer (kept alive for +30s revival)
   useEffect(() => {
     const timer = setInterval(() => {
       if (!isRunningRef.current) return;
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          isRunningRef.current = false;
-          soundService.playLifeLoss();
-          onFailureRef.current('Se acabó el tiempo escolar. ¡Vuelve a intentarlo!');
-          return 0;
-        }
-        return prev - 1;
-      });
+      const next = Math.max(0, timeLeftRef.current - 1);
+      timeLeftRef.current = next;
+      setTimeLeft(next);
+      if (next <= 0) {
+        isRunningRef.current = false;
+        soundService.playLifeLoss();
+        onFailureRef.current('Se acabó el tiempo escolar. ¡Vuelve a intentarlo!');
+      }
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Revive with +30s extra time & full hearts while keeping classified count
+  useEffect(() => {
+    if (reviveSignal <= 0) return;
+    isRunningRef.current = true;
+    mistakesRef.current = 0;
+    livesRef.current = MAX_LIVES;
+    setLives(MAX_LIVES);
+    const boosted = Math.max(0, timeLeftRef.current) + 30;
+    timeLeftRef.current = boosted;
+    setTimeLeft(boosted);
+    setTipMessage({
+      text: '⏱️ ¡+30s extra y vidas restauradas! Continúa clasificando.',
+      type: 'ok',
+    });
+  }, [reviveSignal]);
 
   const createFallingItem = useCallback((): FallingItem | null => {
     if (!fieldRef.current) return null;

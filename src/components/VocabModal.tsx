@@ -23,6 +23,7 @@ interface VocabModalProps {
   language: NarrationLang;
   companion?: CompanionCharacter;
   onContinue: (unlockedWord?: VocabWord) => void;
+  onRevive?: (unlockedWord?: VocabWord) => void;
   onBackToMap?: () => void;
 }
 
@@ -36,6 +37,7 @@ export const VocabModal: React.FC<VocabModalProps> = ({
   language,
   companion,
   onContinue,
+  onRevive,
   onBackToMap,
 }) => {
   const [targetWord, setTargetWord] = useState<VocabWord | null>(null);
@@ -362,10 +364,19 @@ export const VocabModal: React.FC<VocabModalProps> = ({
                 }`}
               >
                 {isCorrectChoice ? (
-                  <span>
-                    ✨ {language === 'es' ? '¡Excelente sabiduría!' : 'Great wisdom!'}{' '}
-                    <strong>«{targetWord.maya}»</strong> = <strong>{targetWord.es}</strong>.
-                  </span>
+                  <div className="flex flex-col gap-0.5">
+                    <span>
+                      ✨ {language === 'es' ? '¡Excelente sabiduría!' : 'Great wisdom!'}{' '}
+                      <strong>«{targetWord.maya}»</strong> = <strong>{targetWord.es}</strong>.
+                    </span>
+                    {attemptsLeft > 0 && onRevive && (
+                      <span className="text-[11px] font-bold text-amber-300">
+                        {language === 'es'
+                          ? '⏱️ ¡Segunda oportunidad! Continúas con +30 segundos extra y corazones restaurados.'
+                          : '⏱️ Second chance! Resume right here with +30 extra seconds and restored hearts.'}
+                      </span>
+                    )}
+                  </div>
                 ) : (
                   <span>
                     💡 <strong>«{targetWord.maya}»</strong> {language === 'es' ? 'significa' : 'means'}{' '}
@@ -378,12 +389,32 @@ export const VocabModal: React.FC<VocabModalProps> = ({
                 type="button"
                 onClick={() => {
                   soundService.playClick();
-                  onContinue(isCorrectChoice ? targetWord : undefined);
+                  if (isCorrectChoice && attemptsLeft > 0 && onRevive) {
+                    onRevive(targetWord);
+                  } else {
+                    onContinue(isCorrectChoice ? targetWord : undefined);
+                  }
                 }}
-                className="btn-pixel btn-pixel-gold card-shimmer w-full py-3 text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                className={`btn-pixel w-full py-3 text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-lg ${
+                  isCorrectChoice && attemptsLeft > 0 && onRevive
+                    ? 'btn-pixel-emerald card-shimmer'
+                    : 'btn-pixel-gold card-shimmer'
+                }`}
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>{language === 'es' ? 'Volver a intentar el nivel' : 'Retry stage'}</span>
+                <span>
+                  {isCorrectChoice && attemptsLeft > 0 && onRevive
+                    ? language === 'es'
+                      ? 'Continuar nivel (+30s extra) ▶'
+                      : 'Resume level (+30s extra) ▶'
+                    : attemptsLeft <= 0
+                      ? language === 'es'
+                        ? 'Continuar'
+                        : 'Continue'
+                      : language === 'es'
+                        ? 'Volver a intentar desde el inicio'
+                        : 'Retry stage from start'}
+                </span>
               </button>
 
               {onBackToMap && (

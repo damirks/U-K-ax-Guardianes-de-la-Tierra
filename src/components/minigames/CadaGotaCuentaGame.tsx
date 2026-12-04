@@ -1,20 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Droplets,
-  Heart,
   CheckCircle2,
   XCircle,
-  HelpCircle,
-  Sparkles,
-  RotateCcw,
-  Volume2,
-  Trophy,
-  ArrowRight,
-  ShieldCheck,
-  Search,
   AlertTriangle,
   ChevronRight,
-  Wrench,
+  Search,
+  Sparkles,
+  RotateCcw,
+  ArrowRight,
 } from 'lucide-react';
 import { LevelConfig, VocabWord } from '../../types';
 import { soundService } from '../../services/sound';
@@ -25,6 +19,7 @@ interface CadaGotaCuentaGameProps {
   onSuccess: (unlockedWords: VocabWord[]) => void;
   onFailure: (message: string) => void;
   onUpdateStats: (lives: number, goalCount: number, goalTarget: number, timeLeft: number) => void;
+  reviveSignal?: number;
 }
 
 interface ActionOption {
@@ -624,11 +619,14 @@ const WATER_CHALLENGES_BANK: WaterChallenge[] = [
   },
 ];
 
+const TIME_LIMIT = 90;
+
 export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
   level,
   onSuccess,
   onFailure,
   onUpdateStats,
+  reviveSignal = 0,
 }) => {
   // Fresh randomized challenges and shuffled answer options on every playthrough
   const [sessionChallenges] = useState<WaterChallenge[]>(() =>
@@ -642,6 +640,8 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
 
   const [currentIdx, setCurrentIdx] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [cinematicPhase, setCinematicPhase] = useState<'idle' | 'repaired' | 'scanning_next'>('idle');
+  const [scanProgress, setScanProgress] = useState(0);
   const [actionFeedback, setActionFeedback] = useState<{
     isCorrect: boolean;
     explanation: string;
@@ -649,41 +649,161 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
     ancestralWisdom: string;
   } | null>(null);
 
-  // Solved tracking
+  // Solved tracking & stats
   const [solvedChallenges, setSolvedChallenges] = useState<string[]>([]);
   const [lives, setLives] = useState(3);
+  const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
   const [score, setScore] = useState(0);
   const [totalWaterSaved, setTotalWaterSaved] = useState(0);
   const [showVictoryModal, setShowVictoryModal] = useState(false);
+
+  const isRunningRef = useRef(true);
+  const isCutscenePausedRef = useRef(false);
+  const timeLeftRef = useRef(TIME_LIMIT);
+  const livesRef = useRef(3);
+  const onFailureRef = useRef(onFailure);
+  const modalAutoCloseRef = useRef<number | null>(null);
+  const phaseTimeoutRef = useRef<number | null>(null);
+  const nextTimeoutRef = useRef<number | null>(null);
   const failTimeoutRef = useRef<number | null>(null);
+  const scanRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    onFailureRef.current = onFailure;
+  }, [onFailure]);
 
   const currentChallenge = sessionChallenges[currentIdx];
+  const nextChallenge = currentIdx + 1 < sessionChallenges.length ? sessionChallenges[currentIdx + 1] : null;
   const goalTarget = sessionChallenges.length; // 6 random challenges per session
   const solvedCount = solvedChallenges.length;
 
+  // Clear timers on unmount
   useEffect(() => {
     return () => {
+      if (modalAutoCloseRef.current) window.clearTimeout(modalAutoCloseRef.current);
+      if (phaseTimeoutRef.current) window.clearTimeout(phaseTimeoutRef.current);
+      if (nextTimeoutRef.current) window.clearTimeout(nextTimeoutRef.current);
       if (failTimeoutRef.current) window.clearTimeout(failTimeoutRef.current);
+      if (scanRafRef.current) cancelAnimationFrame(scanRafRef.current);
     };
   }, []);
 
-  // Sync HUD stats without timer (timeLeft = 0 means NO TIMER in HUD)
+  // Countdown timer (kept alive across revives; pauses during cinematic transitions)
   useEffect(() => {
-    onUpdateStats(lives, solvedCount, goalTarget, 0);
-  }, [lives, solvedCount, goalTarget, onUpdateStats]);
+    const timer = window.setInterval(() => {
+      if (!isRunningRef.current || isCutscenePausedRef.current) return;
+      const next = Math.max(0, timeLeftRef.current - 1);
+      timeLeftRef.current = next;
+      setTimeLeft(next);
+      if (next <= 0) {
+        isRunningRef.current = false;
+        setIsModalOpen(false);
+        soundService.playLifeLoss();
+        onFailureRef.current(
+          "¡Se acabó el tiempo en La Na' Ecoahorradora! Responde en maaya t'aan para ganar +30s extra."
+        );
+      }
+    }, 1000);
 
-  // Open modal to solve the targeted situation
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Second-chance revival from VocabModal (+30s extra + restore 3 hearts, keep solved rooms!)
+  useEffect(() => {
+    if (reviveSignal <= 0) return;
+    isRunningRef.current = true;
+    isCutscenePausedRef.current = false;
+    livesRef.current = 3;
+    setLives(3);
+    setActionFeedback(null);
+    setCinematicPhase('idle');
+    const boosted = Math.max(0, timeLeftRef.current) + 30;
+    timeLeftRef.current = boosted;
+    setTimeLeft(boosted);
+    setIsModalOpen(true);
+  }, [reviveSignal]);
+
+  // Sync HUD stats including countdown timer
+  useEffect(() => {
+    onUpdateStats(lives, solvedCount, goalTarget, timeLeft);
+  }, [lives, solvedCount, goalTarget, timeLeft, onUpdateStats]);
+
+  // Smooth SVG scanner flight from solved room -> next leak during cinematic cutscene
+  useEffect(() => {
+    if (cinematicPhase !== 'scanning_next' || !nextChallenge) {
+      setScanProgress(0);
+      return;
+    }
+
+    const startTime = performance.now();
+    const duration = 1250;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      setScanProgress(eased);
+      if (t < 1) {
+        scanRafRef.current = requestAnimationFrame(tick);
+      }
+    };
+
+    scanRafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (scanRafRef.current) cancelAnimationFrame(scanRafRef.current);
+    };
+  }, [cinematicPhase, nextChallenge]);
+
+  // Initial click on "Solucionar problema"
   const handleOpenChallengeModal = () => {
+    if (!isRunningRef.current || cinematicPhase !== 'idle') return;
     soundService.playClick();
     setActionFeedback(null);
     setIsModalOpen(true);
   };
 
-  // Submit an action choice
+  // Launch the cinematic cutscene on the house SVG and automatically open the next modal
+  const startCinematicTransition = () => {
+    if (modalAutoCloseRef.current) window.clearTimeout(modalAutoCloseRef.current);
+    if (!isRunningRef.current) return;
+
+    isCutscenePausedRef.current = true;
+    setIsModalOpen(false);
+    setActionFeedback(null);
+    setCinematicPhase('repaired');
+
+    if (currentIdx + 1 < sessionChallenges.length) {
+      // Phase 1: Repaired burst (~900ms), Phase 2: "¡Hay fuga aquí!" scanner flight (~1500ms) -> auto-open next modal!
+      phaseTimeoutRef.current = window.setTimeout(() => {
+        if (!isRunningRef.current) return;
+        soundService.playClick();
+        setCinematicPhase('scanning_next');
+
+        nextTimeoutRef.current = window.setTimeout(() => {
+          if (!isRunningRef.current) return;
+          isCutscenePausedRef.current = false;
+          setCinematicPhase('idle');
+          setCurrentIdx((prev) => prev + 1);
+          setActionFeedback(null);
+          setIsModalOpen(true);
+        }, 1500);
+      }, 900);
+    } else {
+      // Final 6th challenge repaired -> celebrate then show victory summary
+      isRunningRef.current = false;
+      phaseTimeoutRef.current = window.setTimeout(() => {
+        setCinematicPhase('idle');
+        soundService.playFanfare();
+        setShowVictoryModal(true);
+      }, 1150);
+    }
+  };
+
+  // Submit an action choice inside the modal
   const handleSelectAction = (action: ActionOption) => {
-    if (actionFeedback) return;
+    if (!isRunningRef.current || actionFeedback) return;
 
     if (action.isCorrect) {
+      isCutscenePausedRef.current = true;
       soundService.playSuccess();
       setScore((s) => s + 100);
       setTotalWaterSaved((w) => w + action.waterSavedLiters);
@@ -698,9 +818,15 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
         waterSaved: action.waterSavedLiters,
         ancestralWisdom: currentChallenge.ancestralWisdom,
       });
+
+      // Automatically close modal briefly after correct feedback to trigger the house cutscene!
+      modalAutoCloseRef.current = window.setTimeout(() => {
+        startCinematicTransition();
+      }, 1250);
     } else {
       soundService.playLifeLoss();
-      const nextLives = Math.max(0, lives - 1);
+      const nextLives = Math.max(0, livesRef.current - 1);
+      livesRef.current = nextLives;
       setLives(nextLives);
 
       setActionFeedback({
@@ -711,33 +837,48 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
       });
 
       if (nextLives <= 0) {
+        isRunningRef.current = false;
         failTimeoutRef.current = window.setTimeout(() => {
           setIsModalOpen(false);
-          onFailure('Te has quedado sin oportunidades. Recuerda aplicar los hábitos de ahorro maya y vuelve a intentarlo.');
-        }, 1200);
+          onFailureRef.current(
+            "Te has quedado sin corazones en La Na' Ecoahorradora. ¡Responde en maaya t'aan para recuperar fuerzas!"
+          );
+        }, 1100);
       }
     }
   };
 
-  // Advance to next challenge
-  const handleNextChallenge = () => {
-    soundService.playClick();
-    setIsModalOpen(false);
-    setActionFeedback(null);
+  // Interpolated scanner coordinates during 'scanning_next'
+  const scannerX =
+    nextChallenge
+      ? currentChallenge.pointerPos.x +
+        (nextChallenge.pointerPos.x - currentChallenge.pointerPos.x) * scanProgress
+      : currentChallenge.pointerPos.x;
+  const scannerY =
+    nextChallenge
+      ? currentChallenge.pointerPos.y +
+        (nextChallenge.pointerPos.y - currentChallenge.pointerPos.y) * scanProgress
+      : currentChallenge.pointerPos.y;
 
-    if (currentIdx + 1 < sessionChallenges.length) {
-      setCurrentIdx((prev) => prev + 1);
-    } else {
-      // Finished all 6 challenges!
-      soundService.playFanfare();
-      setShowVictoryModal(true);
-    }
-  };
+  const activeHighlight =
+    cinematicPhase === 'scanning_next' && nextChallenge
+      ? nextChallenge.highlightBox
+      : currentChallenge.highlightBox;
+
+  // Keep callout tooltip safely inside the 900x500 SVG frame
+  const nextCalloutX = nextChallenge
+    ? Math.max(125, Math.min(775, nextChallenge.pointerPos.x))
+    : 450;
+  const nextCalloutY = nextChallenge
+    ? nextChallenge.pointerPos.y < 140
+      ? nextChallenge.pointerPos.y + 42
+      : nextChallenge.pointerPos.y - 44
+    : 200;
 
   return (
     <div className="w-full max-w-4xl flex flex-col items-center select-none animate-in fade-in duration-200 px-0.5 sm:px-0">
       {/* ======================================================================
-          TOP STATUS HEADER (COMPACT & MOBILE RESPONSIVE)
+          TOP STATUS HEADER (COMPACT & MOBILE/TABLET/PC RESPONSIVE)
           ====================================================================== */}
       <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 sm:p-3 mb-2 rounded-2xl bg-gradient-to-r from-slate-900/95 via-sky-950/90 to-slate-900/95 border-2 border-sky-400/50 shadow-lg backdrop-blur-md">
         <div className="flex items-center gap-2 min-w-0">
@@ -746,10 +887,10 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
           </div>
           <div className="min-w-0">
             <h2 className="font-pixel text-[10px] sm:text-xs text-sky-300 leading-snug break-words">
-              Cada Gota Cuenta · La Na' Ecoahorradora
+              Cada Gota Cuenta · La Na&apos; Ecoahorradora
             </h2>
-            <span className="text-[10px] text-slate-400 block leading-tight mt-0.5">
-              Sin límite de tiempo · Resuelve una por una las situaciones
+            <span className="text-[10px] text-slate-300 block leading-tight mt-0.5">
+              Encuentra cada fuga antes de que termine el tiempo y protege el agua sagrada
             </span>
           </div>
         </div>
@@ -780,11 +921,28 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
       </div>
 
       {/* ======================================================================
-          THE CUTAWAY HOUSE (RESPONSIVE 9:5 SVG CONTAINER - PROPER Z-INDEX)
+          THE CUTAWAY HOUSE (COMPACT 9:5 SVG WITH CINEMATIC CUTSCENE OVERLAY)
           ====================================================================== */}
-      <div className="relative w-full max-w-[660px] mx-auto aspect-[9/5] max-h-[44dvh] min-h-[210px] rounded-2xl sm:rounded-3xl overflow-hidden border-2 sm:border-4 border-amber-500/70 shadow-2xl bg-[#091a27]">
+      <div className="relative w-full max-w-[660px] mx-auto aspect-[9/5] max-h-[44dvh] min-h-[205px] rounded-2xl sm:rounded-3xl overflow-hidden border-2 sm:border-4 border-amber-500/70 shadow-2xl bg-[#091a27]">
         {/* Background Sky */}
         <div className="absolute inset-0 z-0 pointer-events-none bg-gradient-to-b from-[#12314d] via-[#0c2235] to-[#06131e]" />
+
+        {/* Particle burst during repair cutscene */}
+        {cinematicPhase === 'repaired' && <ParticleBurst variant="burst" />}
+
+        {/* Cinematic Letterbox Bars when playing repair / next-leak cutscene */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-0 inset-x-0 z-20 bg-black/85 transition-all duration-300 ${
+            cinematicPhase !== 'idle' ? 'h-4 sm:h-6' : 'h-0'
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-0 inset-x-0 z-20 bg-black/85 transition-all duration-300 ${
+            cinematicPhase !== 'idle' ? 'h-4 sm:h-6' : 'h-0'
+          }`}
+        />
 
         <svg
           className="relative z-10 w-full h-full block"
@@ -948,116 +1106,238 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
           {/* Room Labels */}
           <text x="320" y="110" fill="#93c5fd" fontSize="13" fontWeight="bold">🚿 BAÑO (Ichkíil)</text>
           <text x="590" y="110" fill="#93c5fd" fontSize="13" fontWeight="bold">🛏️ DORMITORIO</text>
-          <text x="320" y="280" fill="#fcd34d" fontSize="13" fontWeight="bold">🍳 COCINA (K'óoben)</text>
+          <text x="320" y="280" fill="#fcd34d" fontSize="13" fontWeight="bold">🍳 COCINA (K&apos;óoben)</text>
           <text x="590" y="280" fill="#93c5fd" fontSize="13" fontWeight="bold">🛋️ SALA FAMILIAR</text>
           <text x="96" y="245" fill="#93c5fd" fontSize="13" fontWeight="bold">🚗 COCHERA Y TUBERÍAS</text>
 
+          {/* Solved green checkmarks inside completed rooms */}
+          {sessionChallenges.slice(0, currentIdx).map((ch) => (
+            <g key={ch.id} transform={`translate(${ch.pointerPos.x}, ${ch.pointerPos.y})`}>
+              <circle cx="0" cy="0" r="11" fill="#10b981" stroke="#ffffff" strokeWidth="2" opacity="0.9" />
+              <path d="M-4 0 L-1 3 L5 -4" stroke="#ffffff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            </g>
+          ))}
+
           {/* ==========================================================
-              ACTIVE ROOM HIGHLIGHT HALO & ANIMATED POINTER
+              ACTIVE ROOM HIGHLIGHT HALO & CINEMATIC LEAK TRANSITION
               ========================================================== */}
           <g>
-            {/* Animated Golden Halo around active room */}
             <rect
-              x={currentChallenge.highlightBox.x}
-              y={currentChallenge.highlightBox.y}
-              width={currentChallenge.highlightBox.width}
-              height={currentChallenge.highlightBox.height}
-              fill="none"
-              stroke="#fbbf24"
-              strokeWidth="4"
-              strokeDasharray="8 6"
+              x={activeHighlight.x}
+              y={activeHighlight.y}
+              width={activeHighlight.width}
+              height={activeHighlight.height}
+              fill={
+                cinematicPhase === 'repaired'
+                  ? 'rgba(16, 185, 129, 0.16)'
+                  : cinematicPhase === 'scanning_next'
+                    ? 'rgba(239, 68, 68, 0.14)'
+                    : 'rgba(251, 191, 36, 0.08)'
+              }
+              stroke={
+                cinematicPhase === 'repaired'
+                  ? '#10b981'
+                  : cinematicPhase === 'scanning_next'
+                    ? '#ef4444'
+                    : '#fbbf24'
+              }
+              strokeWidth="4.5"
+              strokeDasharray="10 6"
               className="animate-pulse"
-              rx="10"
+              rx="12"
             />
 
-            {/* Pulsing Target Pin with water droplets */}
-            <g transform={`translate(${currentChallenge.pointerPos.x}, ${currentChallenge.pointerPos.y})`}>
-              <circle cx="0" cy="0" r="18" fill="#38bdf8" opacity="0.4" className="animate-ping" />
-              <circle cx="0" cy="0" r="10" fill="#ef4444" stroke="#ffffff" strokeWidth="2.5" />
-              <path d="M0 -5 L0 5 M-5 0 L5 0" stroke="#ffffff" strokeWidth="2" />
-              {/* Dripping Water Streams */}
-              <circle cx="0" cy="18" r="3" fill="#38bdf8" className="animate-bounce" />
-              <circle cx="0" cy="28" r="2.5" fill="#0ea5e9" className="animate-pulse" />
-            </g>
+            {/* Idle active leak pin */}
+            {cinematicPhase === 'idle' && (
+              <g transform={`translate(${currentChallenge.pointerPos.x}, ${currentChallenge.pointerPos.y})`}>
+                <circle cx="0" cy="0" r="19" fill="#38bdf8" opacity="0.4" className="animate-ping" />
+                <circle cx="0" cy="0" r="10.5" fill="#ef4444" stroke="#ffffff" strokeWidth="2.5" />
+                <path d="M0 -5 L0 5 M-5 0 L5 0" stroke="#ffffff" strokeWidth="2.2" />
+                <circle cx="0" cy="18" r="3.2" fill="#38bdf8" className="animate-bounce" />
+                <circle cx="0" cy="28" r="2.5" fill="#0ea5e9" className="animate-pulse" />
+              </g>
+            )}
+
+            {/* Cinematic Step 1: Current Room Repaired */}
+            {cinematicPhase === 'repaired' && (
+              <g transform={`translate(${currentChallenge.pointerPos.x}, ${currentChallenge.pointerPos.y})`}>
+                <circle cx="0" cy="0" r="28" fill="#10b981" opacity="0.35" className="animate-ping" />
+                <circle cx="0" cy="0" r="16" fill="#10b981" stroke="#ffffff" strokeWidth="3" />
+                <path d="M-6 0 L-1 5 L7 -5" stroke="#ffffff" strokeWidth="3" fill="none" strokeLinecap="round" />
+                <rect x="-56" y="-42" width="112" height="24" rx="12" fill="#064e3b" stroke="#34d399" strokeWidth="2" />
+                <text x="0" y="-26" textAnchor="middle" fontSize="12" fontWeight="bold" fill="#a7f3d0">
+                  ✓ ¡REPARADO!
+                </text>
+              </g>
+            )}
+
+            {/* Cinematic Step 2: Scanner Beam + "¡HAY FUGA AQUÍ!" Spotlight */}
+            {cinematicPhase === 'scanning_next' && nextChallenge && (
+              <g>
+                <line
+                  x1={currentChallenge.pointerPos.x}
+                  y1={currentChallenge.pointerPos.y}
+                  x2={nextChallenge.pointerPos.x}
+                  y2={nextChallenge.pointerPos.y}
+                  stroke="#fde047"
+                  strokeWidth="4"
+                  strokeDasharray="10 6"
+                  opacity="0.9"
+                />
+
+                {/* Target leak spotlight & dripping animation */}
+                <g transform={`translate(${nextChallenge.pointerPos.x}, ${nextChallenge.pointerPos.y})`}>
+                  <circle cx="0" cy="0" r="26" fill="#ef4444" opacity="0.35" className="animate-ping" />
+                  <circle cx="0" cy="0" r="13" fill="#ef4444" stroke="#fde047" strokeWidth="3" />
+                  <circle cx="0" cy="22" r="4" fill="#38bdf8" className="animate-bounce" />
+                  <circle cx="0" cy="34" r="3" fill="#0ea5e9" className="animate-pulse" />
+                </g>
+
+                {/* Travelling water scanner orb */}
+                <g transform={`translate(${scannerX}, ${scannerY})`}>
+                  <circle cx="0" cy="0" r="18" fill="#38bdf8" opacity="0.4" />
+                  <circle cx="0" cy="0" r="11" fill="#0284c7" stroke="#fde047" strokeWidth="3" />
+                  <text x="0" y="4" textAnchor="middle" fontSize="11" fill="#ffffff">
+                    💧
+                  </text>
+                </g>
+
+                {/* Dramatic "¡HAY FUGA AQUÍ!" Cutscene Callout */}
+                <g transform={`translate(${nextCalloutX}, ${nextCalloutY})`}>
+                  <rect
+                    x="-112"
+                    y="-22"
+                    width="224"
+                    height="38"
+                    rx="12"
+                    fill="#7f1d1d"
+                    stroke="#fde047"
+                    strokeWidth="3"
+                  />
+                  <text x="0" y="-5" textAnchor="middle" fontSize="12" fontWeight="bold" fill="#fef08a">
+                    🚨 ¡HAY FUGA AQUÍ!
+                  </text>
+                  <text x="0" y="10" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#ffffff">
+                    {nextChallenge.roomName} · {nextChallenge.mayaRoom}
+                  </text>
+                </g>
+              </g>
+            )}
           </g>
         </svg>
 
         {/* Floating In-house Banner */}
-        <div className="absolute z-20 top-1.5 right-1.5 sm:top-2.5 sm:right-3 max-w-[78%] px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-slate-900/90 border border-amber-400 sm:border-2 text-amber-200 font-pixel text-[8px] sm:text-[10px] flex items-center gap-1.5 shadow-lg">
-          <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-500 animate-ping shrink-0" />
-          <span className="truncate">{currentChallenge.roomName} ({currentChallenge.mayaRoom})</span>
-        </div>
-      </div>
-
-      {/* ======================================================================
-          STEP-BY-STEP DOCKED ACTION BAR (MOBILE FRIENDLY)
-          ====================================================================== */}
-      <div className="w-full p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-slate-900/95 via-sky-950/90 to-slate-900/95 border-2 sm:border-3 border-amber-400 shadow-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mt-2">
-        {/* Step Indicator and Brief Description */}
-        <div className="flex items-start sm:items-center gap-3 min-w-0">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 font-pixel text-sm sm:text-base shrink-0 shadow-inner">
-            {currentIdx + 1}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-              <span className="text-[9px] sm:text-[10px] font-pixel text-sky-400 uppercase tracking-wider">
-                {currentChallenge.roomName} ({currentChallenge.mayaRoom})
-              </span>
-              <span className="text-[8px] sm:text-[9px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-pixel border border-amber-400/40 shrink-0">
-                Paso a Paso
-              </span>
-            </div>
-            <h3 className="font-heading font-extrabold text-sm sm:text-base text-slate-100 leading-snug">
-              {currentChallenge.problemTitle}
-            </h3>
-            <p className="text-xs text-slate-300 line-clamp-2 sm:line-clamp-1 mt-0.5">
-              {currentChallenge.shortDiagnosis}
-            </p>
-          </div>
-        </div>
-
-        {/* Clear Action Button to Enter & Solve */}
-        <button
-          type="button"
-          onClick={handleOpenChallengeModal}
-          className="btn-pixel btn-pixel-gold card-shimmer w-full sm:w-auto px-5 sm:px-6 py-3 sm:py-3.5 text-[11px] sm:text-sm rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 cursor-pointer shadow-xl hover:scale-105 active:scale-95 transition-all shrink-0 animate-pulse"
+        <div
+          className={`absolute z-20 top-2 right-2 sm:top-3 sm:right-3 max-w-[82%] px-2.5 sm:px-3 py-1 rounded-full bg-slate-900/90 border sm:border-2 font-pixel text-[8px] sm:text-[10px] flex items-center gap-1.5 shadow-lg transition-all ${
+            cinematicPhase === 'repaired'
+              ? 'border-emerald-400 text-emerald-200 translate-y-2'
+              : cinematicPhase === 'scanning_next'
+                ? 'border-red-400 text-red-200 translate-y-2'
+                : 'border-amber-400 text-amber-200'
+          }`}
         >
-          <Search className="w-4 h-4 shrink-0" />
-          <span>Solucionar problema</span>
-          <ChevronRight className="w-4 h-4 shrink-0" />
-        </button>
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              cinematicPhase === 'repaired'
+                ? 'bg-emerald-400'
+                : 'bg-red-500 animate-ping'
+            }`}
+          />
+          <span className="truncate">
+            {cinematicPhase === 'repaired'
+              ? `✓ ${currentChallenge.roomName} reparada`
+              : cinematicPhase === 'scanning_next' && nextChallenge
+                ? `🚨 ¡Hay fuga aquí!: ${nextChallenge.roomName}`
+                : `${currentChallenge.roomName} (${currentChallenge.mayaRoom})`}
+          </span>
+        </div>
       </div>
 
       {/* ======================================================================
-          MODAL DE RESOLUCIÓN ENFOCADA (MOMENTO DE DECISIÓN Y SABIDURÍA MAYA)
+          COMPACT STEP-BY-STEP DOCKED ACTION BAR (MOBILE / TABLET / PC)
+          ====================================================================== */}
+      <div className="w-full p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-slate-900/95 via-sky-950/90 to-slate-900/95 border-2 sm:border-3 border-amber-400 shadow-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 mt-2">
+        {cinematicPhase === 'idle' ? (
+          <>
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 font-pixel text-sm sm:text-base shrink-0 shadow-inner">
+                {currentIdx + 1}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                  <span className="text-[9px] sm:text-[10px] font-pixel text-sky-400 uppercase tracking-wider">
+                    {currentChallenge.roomName} ({currentChallenge.mayaRoom})
+                  </span>
+                  <span className="text-[8px] sm:text-[9px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-pixel border border-amber-400/40 shrink-0">
+                    Paso {currentIdx + 1} de {goalTarget}
+                  </span>
+                </div>
+                <h3 className="font-heading font-extrabold text-sm sm:text-base text-slate-100 leading-snug">
+                  {currentChallenge.problemTitle}
+                </h3>
+                <p className="text-xs text-slate-300 line-clamp-2 sm:line-clamp-1 mt-0.5">
+                  {currentChallenge.shortDiagnosis}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleOpenChallengeModal}
+              className="btn-pixel btn-pixel-gold card-shimmer w-full sm:w-auto px-5 sm:px-6 py-3 sm:py-3.5 text-[11px] sm:text-sm rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 cursor-pointer shadow-xl hover:scale-105 active:scale-95 transition-all shrink-0 animate-pulse"
+            >
+              <Search className="w-4 h-4 shrink-0" />
+              <span>Solucionar problema</span>
+              <ChevronRight className="w-4 h-4 shrink-0" />
+            </button>
+          </>
+        ) : (
+          <div className="w-full flex items-center justify-center gap-3 py-1.5 text-center">
+            <Sparkles className="w-5 h-5 text-amber-300 animate-spin shrink-0" />
+            <span className="font-pixel text-[10px] sm:text-xs text-amber-200 tracking-wide">
+              {cinematicPhase === 'repaired'
+                ? `✨ ¡Fuga reparada en ${currentChallenge.roomName}! Protegiendo el agua sagrada...`
+                : nextChallenge
+                  ? `🚨 ¡Hay fuga aquí! Localizando avería en ${nextChallenge.roomName} (${nextChallenge.mayaRoom})...`
+                  : '✨ ¡Todas las fugas han sido reparadas!'}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* ======================================================================
+          MODAL DE RESOLUCIÓN ENFOCADA (SE ABRE CON BOTÓN Y EN CADA TRANSICIÓN)
           ====================================================================== */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-150">
           <div className="relative w-full max-w-xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-4 sm:p-7 rounded-3xl bg-slate-900 border-4 border-amber-400 shadow-2xl text-slate-100 flex flex-col gap-4 animate-in zoom-in-95 duration-150">
             {actionFeedback?.isCorrect && <ParticleBurst variant="burst" />}
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-amber-500/30 pb-3">
-              <div className="flex items-center gap-3">
-                <div className="p-3 rounded-2xl bg-sky-500/20 text-sky-300 border border-sky-400/40 text-2xl">
+            <div className="flex items-center justify-between gap-2 border-b border-amber-500/30 pb-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2.5 sm:p-3 rounded-2xl bg-sky-500/20 text-sky-300 border border-sky-400/40 text-xl sm:text-2xl shrink-0">
                   💧
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] font-pixel text-sky-400 uppercase tracking-widest block">
                     {currentChallenge.roomName} · {currentChallenge.mayaRoom}
                   </span>
-                  <h3 className="font-pixel text-xs sm:text-sm text-amber-300">
+                  <h3 className="font-pixel text-xs sm:text-sm text-amber-300 leading-snug">
                     {currentChallenge.problemTitle}
                   </h3>
                 </div>
               </div>
+              <span className="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-pixel text-[10px] shrink-0">
+                {currentIdx + 1}/{goalTarget}
+              </span>
             </div>
 
             {/* Problem Details */}
             <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 leading-relaxed">
               <p className="font-medium text-slate-200">{currentChallenge.shortDiagnosis}</p>
               <div className="mt-2 text-amber-300 font-pixel text-[10px] flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
-                <span>¿Qué acción realizarías para proteger el agua (Ja')?</span>
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>¿Qué acción realizarías para proteger el agua (Ja&apos;)?</span>
               </div>
             </div>
 
@@ -1078,7 +1358,7 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
                       <span className="font-heading font-extrabold text-sm text-slate-100 group-hover:text-amber-200">
                         {act.title}
                       </span>
-                      <span className="text-[10px] font-pixel text-emerald-400">
+                      <span className="text-[10px] font-pixel text-emerald-400 mt-0.5">
                         {act.mayaTitle}
                       </span>
                     </div>
@@ -1103,11 +1383,13 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
                   )}
                   <div>
                     <h4 className="font-pixel text-xs sm:text-sm font-bold">
-                      {actionFeedback.isCorrect ? '¡Excelente decisión sostenible!' : '¡Esa acción no cuida el agua!'}
+                      {actionFeedback.isCorrect
+                        ? '¡Excelente decisión sostenible!'
+                        : '¡Esa acción no cuida el agua! (-1 ❤️)'}
                     </h4>
                     {actionFeedback.isCorrect && (
                       <span className="text-[10px] font-pixel text-emerald-300 font-bold">
-                        +{actionFeedback.waterSaved} Litros de Ja' Protegidos · +100 Puntos
+                        +{actionFeedback.waterSaved} Litros de Ja&apos; Protegidos · +100 Puntos
                       </span>
                     )}
                   </div>
@@ -1122,10 +1404,10 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
                   <span className="text-xl shrink-0">🏛️</span>
                   <div>
                     <span className="font-pixel text-[9px] uppercase font-bold text-amber-300 block mb-0.5">
-                      Sabiduría Maya Ancestral (Na'at Maya)
+                      Sabiduría Maya Ancestral (Na&apos;at Maya)
                     </span>
                     <p className="italic text-slate-300 text-[11px] leading-relaxed">
-                      "{actionFeedback.ancestralWisdom}"
+                      &quot;{actionFeedback.ancestralWisdom}&quot;
                     </p>
                   </div>
                 </div>
@@ -1133,10 +1415,12 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
                 {actionFeedback.isCorrect ? (
                   <button
                     type="button"
-                    onClick={handleNextChallenge}
+                    onClick={startCinematicTransition}
                     className="btn-pixel btn-pixel-emerald w-full py-3.5 text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-lg mt-1"
                   >
-                    <span>Continuar a la siguiente habitación en la casa</span>
+                    <span>
+                      {nextChallenge ? 'Ver siguiente fuga en la casa' : 'Completar misión'}
+                    </span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 ) : (
@@ -1168,7 +1452,7 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
             <div className="text-6xl animate-bounce">💧</div>
 
             <h3 className="font-pixel text-base sm:text-lg text-sky-300">
-              ¡Misión Cumplida en La Na' Ecoahorradora!
+              ¡Misión Cumplida en La Na&apos; Ecoahorradora!
             </h3>
 
             <p className="text-xs sm:text-sm text-emerald-300 font-bold">
@@ -1194,7 +1478,7 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
                   Agua Sagrada Conservada
                 </span>
                 <span className="text-lg font-black text-cyan-100 font-mono">
-                  {totalWaterSaved} Litros de Ja'
+                  {totalWaterSaved} Litros de Ja&apos;
                 </span>
                 <span className="text-[11px] text-cyan-200/90 mt-1">
                   ¡Equivale a más de 18 garrafones de agua pura protegidos para la comunidad maya!
@@ -1203,7 +1487,7 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed bg-slate-950/70 p-3 rounded-xl border border-slate-800">
-              "Los antiguos mayas cuidaban cada manantial y recolectaban la lluvia en Chultunes. Al reparar las fugas del hogar, mantienes viva esta herencia sagrada."
+              &quot;Los antiguos mayas cuidaban cada manantial y recolectaban la lluvia en Chultunes. Al reparar las fugas del hogar, mantienes viva esta herencia sagrada.&quot;
             </p>
 
             <button
@@ -1223,3 +1507,4 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
     </div>
   );
 };
+

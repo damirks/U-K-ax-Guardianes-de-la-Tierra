@@ -372,7 +372,7 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
       {/* ======================================================================
           3-ZONE NAVIGATION HEADER BAR
           ====================================================================== */}
-      <header className="relative z-20 w-full max-w-6xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pb-3 mb-4 border-b border-emerald-700/60">
+      <header className="relative z-20 w-full max-w-6xl flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 pb-3 mb-4 border-b border-emerald-700/60">
         {/* Left: Brand & Sanctuary Subtitle */}
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-amber-600 p-0.5 shadow-md shrink-0">
@@ -391,7 +391,7 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
         </div>
 
         {/* Center: Overall Sanctuary Progress Meter */}
-        <div className="hidden md:flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-slate-950/85 border border-emerald-500/45 shadow-md backdrop-blur-md">
+        <div className="hidden lg:flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-slate-950/85 border border-emerald-500/45 shadow-md backdrop-blur-md">
           <span className="text-[11px] font-semibold text-emerald-200 whitespace-nowrap">
             {language === 'es' ? 'Santuarios:' : 'Sanctuaries:'}{' '}
             <strong className="text-amber-300 font-mono tabular-nums">
@@ -726,7 +726,7 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
                 soundService.playClick();
                 setActiveTab(0);
               }}
-              className={`px-3.5 sm:px-4 py-2.5 rounded-xl font-heading font-bold text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap min-h-[40px] ${
+              className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-heading font-bold text-[11px] sm:text-sm transition-all cursor-pointer whitespace-nowrap min-h-[38px] sm:min-h-[40px] ${
                 activeTab === 0
                   ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-md'
                   : 'text-emerald-200/80 hover:text-emerald-100 hover:bg-emerald-950/60'
@@ -741,7 +741,7 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
                 soundService.playClick();
                 setActiveTab(1);
               }}
-              className={`px-3.5 sm:px-4 py-2.5 rounded-xl font-heading font-bold text-xs sm:text-sm transition-all cursor-pointer whitespace-nowrap min-h-[40px] ${
+              className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-heading font-bold text-[11px] sm:text-sm transition-all cursor-pointer whitespace-nowrap min-h-[38px] sm:min-h-[40px] ${
                 activeTab === 1
                   ? 'bg-gradient-to-r from-amber-600 to-orange-700 text-white shadow-md'
                   : 'text-emerald-200/80 hover:text-emerald-100 hover:bg-emerald-950/60'
@@ -756,7 +756,7 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
                 soundService.playClick();
                 setActiveTab(2);
               }}
-              className={`px-3.5 sm:px-4 py-2.5 rounded-xl font-heading font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap min-h-[40px] ${
+              className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-heading font-bold text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap min-h-[38px] sm:min-h-[40px] ${
                 activeTab === 2
                   ? 'bg-gradient-to-r from-yellow-600 to-amber-700 text-white shadow-md'
                   : 'text-emerald-200/80 hover:text-emerald-100 hover:bg-emerald-950/60'
@@ -774,7 +774,7 @@ export const MapSelectScreen: React.FC<MapSelectScreenProps> = ({
                 soundService.playClick();
                 setActiveTab(3);
               }}
-              className={`px-3.5 sm:px-4 py-2.5 rounded-xl font-heading font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap min-h-[40px] ${
+              className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-heading font-bold text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap min-h-[38px] sm:min-h-[40px] ${
                 activeTab === 3
                   ? 'bg-gradient-to-r from-amber-500 to-emerald-600 text-slate-950 font-black shadow-md'
                   : 'text-amber-200/90 hover:text-amber-100 hover:bg-emerald-950/60'
