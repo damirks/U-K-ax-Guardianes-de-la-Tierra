@@ -215,7 +215,7 @@ export const WalkingCompanion: React.FC<WalkingCompanionProps> = ({
             handleNextTip();
           }
         }}
-        className="min-[900px]:order-2 order-3 relative w-full h-[52px] sm:h-[60px] min-[900px]:h-[155px] xl:h-[175px] rounded-xl bg-gradient-to-b from-[#071a22]/90 via-[#0a271b]/95 to-[#103826] border border-emerald-400/40 overflow-hidden cursor-pointer select-none shadow-inner"
+        className="landscape-companion-track min-[900px]:order-2 order-3 relative w-full h-[52px] sm:h-[60px] min-[900px]:h-[155px] xl:h-[175px] rounded-xl bg-gradient-to-b from-[#071a22]/90 via-[#0a271b]/95 to-[#103826] border border-emerald-400/40 overflow-hidden cursor-pointer select-none shadow-inner"
       >
         <span
           aria-hidden="true"
@@ -265,7 +265,7 @@ export const WalkingCompanion: React.FC<WalkingCompanionProps> = ({
       </div>
 
       {/* Tip Speech Bubble + Desktop Next Tip Action */}
-      <div className="min-[900px]:order-3 order-2 flex flex-col gap-2 text-left">
+      <div className="landscape-companion-tip min-[900px]:order-3 order-2 flex flex-col gap-2 text-left">
         <div className="rounded-xl bg-slate-950/75 border border-emerald-500/30 px-2.5 py-1.5 min-[900px]:p-3 flex flex-col justify-center">
           <div className="hidden min-[900px]:flex items-center gap-1.5 text-[11px] font-bold text-amber-300 mb-1">
             <Lightbulb className="w-3.5 h-3.5 text-amber-400 shrink-0" />

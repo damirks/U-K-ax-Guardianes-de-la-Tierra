@@ -36,6 +36,7 @@ export const ClasificaGame: React.FC<ClasificaGameProps> = ({
   const [classified, setClassified] = useState(0);
   const [lives, setLives] = useState(MAX_LIVES);
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
+  const [bgFailed, setBgFailed] = useState(false);
   const [tipMessage, setTipMessage] = useState<{ text: string; type: 'info' | 'ok' | 'bad' }>({
     text: 'Toca un residuo que cae y luego el contenedor correcto.',
     type: 'info',
@@ -94,15 +95,39 @@ export const ClasificaGame: React.FC<ClasificaGameProps> = ({
     });
   }, [reviveSignal]);
 
-  const createFallingItem = useCallback((): FallingItem | null => {
+  const createFallingItem = useCallback((existing: FallingItem[] = []): FallingItem | null => {
     if (!fieldRef.current) return null;
     const poolItem = CL_POOL[Math.floor(Math.random() * CL_POOL.length)];
     const width = fieldRef.current.clientWidth || 320;
-    const maxX = Math.max(20, width - 175);
+    const cardEstW = Math.min(185, Math.max(135, width * 0.42));
+    const maxX = Math.max(12, width - cardEstW - 12);
+
+    // Pick a horizontal position spaced away from other items near the top so cards don't overlap
+    let bestX = 12 + Math.random() * maxX;
+    let bestClearance = -1;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const candidate = 12 + Math.random() * maxX;
+      let minDist = Infinity;
+      for (const other of existing) {
+        if (other.y < 95) {
+          const d = Math.abs(other.x - candidate);
+          if (d < minDist) minDist = d;
+        }
+      }
+      if (minDist >= cardEstW + 8) {
+        bestX = candidate;
+        break;
+      }
+      if (minDist > bestClearance) {
+        bestClearance = minDist;
+        bestX = candidate;
+      }
+    }
+
     return {
       id: nextIdRef.current++,
       item: poolItem,
-      x: 12 + Math.random() * maxX,
+      x: bestX,
       y: -36,
       speed: 20 + Math.min(classifiedRef.current, 10) * 2.2,
     };
@@ -138,7 +163,7 @@ export const ClasificaGame: React.FC<ClasificaGameProps> = ({
       }
 
       if (nextList.length < 3 && (nextList.length === 0 || Math.random() < 0.05)) {
-        const spawned = createFallingItem();
+        const spawned = createFallingItem(nextList);
         if (spawned) nextList.push(spawned);
       }
 
@@ -156,6 +181,33 @@ export const ClasificaGame: React.FC<ClasificaGameProps> = ({
 
     return () => clearInterval(interval);
   }, [createFallingItem]);
+
+  // Keep falling cards safely inside the courtyard when rotating mobile/tablet mid-game
+  useEffect(() => {
+    const clampItemsToViewport = () => {
+      const el = fieldRef.current;
+      if (!el || itemsRef.current.length === 0) return;
+      const width = el.clientWidth || 320;
+      const height = el.clientHeight || 220;
+      const cardEstW = Math.min(185, Math.max(135, width * 0.42));
+      const maxX = Math.max(8, width - cardEstW - 8);
+      const maxY = Math.max(20, height - 42);
+      const clamped = itemsRef.current.map((it) => ({
+        ...it,
+        x: Math.max(8, Math.min(maxX, it.x)),
+        y: Math.min(maxY, it.y),
+      }));
+      itemsRef.current = clamped;
+      setItems(clamped);
+    };
+
+    window.addEventListener('resize', clampItemsToViewport);
+    window.addEventListener('orientationchange', clampItemsToViewport);
+    return () => {
+      window.removeEventListener('resize', clampItemsToViewport);
+      window.removeEventListener('orientationchange', clampItemsToViewport);
+    };
+  }, []);
 
   const handleSelectItem = (it: FallingItem) => {
     if (!isRunningRef.current) return;
@@ -244,11 +296,47 @@ export const ClasificaGame: React.FC<ClasificaGameProps> = ({
       {/* School yard falling field */}
       <div
         ref={fieldRef}
-        className="relative w-full h-[38dvh] min-h-[210px] max-h-[330px] rounded-2xl overflow-hidden border-3 sm:border-4 border-amber-400 bg-gradient-to-b from-sky-400 via-amber-100 to-amber-200 shadow-2xl select-none"
+        className="landscape-playfield-compact relative w-full h-[38dvh] min-h-[220px] max-h-[340px] rounded-2xl overflow-hidden border-3 sm:border-4 border-amber-400 bg-gradient-to-b from-sky-500 via-emerald-700 to-emerald-950 shadow-2xl select-none"
       >
-        <div className="absolute inset-0 pointer-events-none opacity-35 flex items-center justify-center">
-          <div className="text-7xl sm:text-8xl filter blur-[1px]">🏫</div>
-        </div>
+        {/* Custom 16-bit Mayan eco-schoolyard pixel-art backdrop */}
+        {!bgFailed ? (
+          <img
+            src="./assets/scenes/schoolyard_mayan_scene.jpg"
+            alt=""
+            referrerPolicy="no-referrer"
+            onError={() => setBgFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-b from-sky-400 via-emerald-300 to-emerald-800 pointer-events-none" />
+        )}
+
+        {/* Subtle contrast scrim so falling waste cards stay sharp and legible */}
+        <div
+          className="absolute inset-0 bg-gradient-to-b from-slate-950/25 via-slate-950/10 to-slate-950/40 pointer-events-none"
+          aria-hidden="true"
+        />
+
+        {/* Gentle ambient courtyard butterflies */}
+        <span
+          className="anim-butterfly-1 absolute top-[14%] left-[9%] text-base sm:text-lg opacity-80 pointer-events-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]"
+          aria-hidden="true"
+        >
+          🦋
+        </span>
+        <span
+          className="anim-butterfly-2 absolute top-[20%] right-[11%] text-sm sm:text-base opacity-75 pointer-events-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]"
+          style={{ animationDelay: '1.2s' }}
+          aria-hidden="true"
+        >
+          🦋
+        </span>
+
+        {/* Soft bottom cobblestone drop-zone guide line */}
+        <div
+          className="absolute bottom-0 inset-x-0 h-3 bg-gradient-to-t from-amber-500/35 to-transparent pointer-events-none z-10"
+          aria-hidden="true"
+        />
 
         {items.map((it) => {
           const isSelected = selectedId === it.id;

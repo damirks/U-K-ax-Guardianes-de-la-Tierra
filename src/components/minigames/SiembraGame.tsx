@@ -346,7 +346,7 @@ export const SiembraGame: React.FC<SiembraGameProps> = ({
           </div>
 
           {/* Carved Wooden Furrow Bed */}
-          <div className="relative w-full max-w-[330px] sm:max-w-[385px] p-2.5 sm:p-3 rounded-2xl bg-gradient-to-b from-[#4a2810] to-[#2e1808] border-3 sm:border-4 border-amber-700 shadow-[inset_0_3px_12px_rgba(0,0,0,0.65)]">
+          <div className="landscape-siembra-bed relative w-full max-w-[330px] sm:max-w-[385px] p-2.5 sm:p-3 rounded-2xl bg-gradient-to-b from-[#4a2810] to-[#2e1808] border-3 sm:border-4 border-amber-700 shadow-[inset_0_3px_12px_rgba(0,0,0,0.65)]">
             <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
               {cells.map((c) => {
                 const isSeed = c.kind === 'seed';

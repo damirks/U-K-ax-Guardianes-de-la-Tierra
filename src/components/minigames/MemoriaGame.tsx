@@ -209,7 +209,7 @@ export const MemoriaGame: React.FC<MemoriaGameProps> = ({
       </p>
 
       {/* 5x5 Memory Grid sized cleanly for Mobile, Tablet & PC */}
-      <div className="grid grid-cols-5 gap-1 sm:gap-2 w-full max-w-[min(94vw,380px)] sm:max-w-[min(56dvh,450px)] aspect-square p-1.5 sm:p-2.5 rounded-2xl bg-slate-900/90 border-3 sm:border-4 border-purple-400/80 shadow-2xl">
+      <div className="landscape-memory-grid grid grid-cols-5 gap-1 sm:gap-2 w-full max-w-[min(94vw,380px)] sm:max-w-[min(56dvh,450px)] aspect-square p-1.5 sm:p-2.5 rounded-2xl bg-slate-900/90 border-3 sm:border-4 border-purple-400/80 shadow-2xl">
         {cards.map((c) => {
           if (c.kind === 'center') {
             return (

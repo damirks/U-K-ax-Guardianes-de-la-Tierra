@@ -923,7 +923,7 @@ export const CadaGotaCuentaGame: React.FC<CadaGotaCuentaGameProps> = ({
       {/* ======================================================================
           THE CUTAWAY HOUSE (COMPACT 9:5 SVG WITH CINEMATIC CUTSCENE OVERLAY)
           ====================================================================== */}
-      <div className="relative w-full max-w-[660px] mx-auto aspect-[9/5] max-h-[44dvh] min-h-[205px] rounded-2xl sm:rounded-3xl overflow-hidden border-2 sm:border-4 border-amber-500/70 shadow-2xl bg-[#091a27]">
+      <div className="landscape-house-compact relative w-full max-w-[660px] mx-auto aspect-[9/5] max-h-[44dvh] min-h-[205px] rounded-2xl sm:rounded-3xl overflow-hidden border-2 sm:border-4 border-amber-500/70 shadow-2xl bg-[#091a27]">
         {/* Background Sky */}
         <div className="absolute inset-0 z-0 pointer-events-none bg-gradient-to-b from-[#12314d] via-[#0c2235] to-[#06131e]" />
 

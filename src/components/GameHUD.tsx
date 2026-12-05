@@ -70,9 +70,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   const levelTitle = language === 'es' ? level.name : level.nameEn;
 
   return (
-    <div className="w-full max-w-4xl min-[900px]:max-w-[1220px] flex flex-col gap-1.5 sm:gap-2 pb-1.5 sm:pb-2 shrink-0">
+    <div className="landscape-hud w-full max-w-4xl min-[900px]:max-w-[1220px] flex flex-col gap-1.5 sm:gap-2 pb-1.5 sm:pb-2 shrink-0">
       {/* Top Bar */}
-      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-900/90 border-2 border-amber-400/60 shadow-lg backdrop-blur-md">
+      <div className="landscape-hud-topbar flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-900/90 border-2 border-amber-400/60 shadow-lg backdrop-blur-md">
         {/* Left: Back to Map */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
@@ -111,7 +111,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
         <div className="flex items-center gap-1.5 shrink-0">
           {timeLeft !== null && (
             <div
-              className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl font-pixel text-[10px] sm:text-xs border-2 shadow-inner transition-colors tabular-nums min-h-[38px] ${
+              className={`landscape-hud-timer flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl font-pixel text-[10px] sm:text-xs border-2 shadow-inner transition-colors tabular-nums min-h-[38px] ${
                 isTimeCritical
                   ? 'bg-red-950/90 border-red-500 text-red-200 animate-pulse'
                   : 'bg-slate-950/90 border-amber-400 text-amber-300'
@@ -137,7 +137,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
       {/* Middle Bar: Hearts, Goal Meter, Opportunities */}
       <div
-        className={`flex items-center justify-between gap-3 sm:gap-4 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-slate-900/80 border text-xs shadow-md backdrop-blur-md transition-colors duration-300 ${
+        className={`landscape-hud-midbar flex items-center justify-between gap-3 sm:gap-4 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-slate-900/80 border text-xs shadow-md backdrop-blur-md transition-colors duration-300 ${
           breakingIndices.length > 0 ? 'border-red-500/80 bg-red-950/30' : 'border-emerald-500/30'
         }`}
       >

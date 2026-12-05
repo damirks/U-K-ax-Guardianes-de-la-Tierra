@@ -1,8 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, Play, User, Compass, Shield, ArrowLeft, Check, Volume2, VolumeX } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Sparkles, Play, User, Compass, Shield, ArrowLeft, Check, Volume2, VolumeX, RotateCw } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { soundService } from '../services/sound';
 import { NPCAvatar } from './NPCAvatar';
+import {
+  toggleScreenOrientation,
+  getManualRotateMessage,
+  getLockedRotateMessage,
+} from '../utils/orientation';
 
 interface TitleScreenProps {
   initialProfile: PlayerProfile;
@@ -24,8 +30,35 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [name, setName] = useState(initialProfile.name || '');
   const [avatar, setAvatar] = useState(initialProfile.avatar || '🧑🏽‍🌾');
   const [npcGuide, setNpcGuide] = useState(initialProfile.npcGuide || 'Ixchel');
+  const [rotateToast, setRotateToast] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleRotateScreen = async () => {
+    soundService.playClick();
+    const result = await toggleScreenOrientation();
+    const message =
+      result.status === 'locked'
+        ? getLockedRotateMessage(result.target, 'es')
+        : getManualRotateMessage(result.target, 'es');
+    setRotateToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setRotateToast(null);
+      toastTimerRef.current = null;
+    }, result.status === 'locked' ? 2000 : 3800);
+  };
 
   // Focus input when modal opens
   useEffect(() => {
@@ -69,20 +102,32 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   };
 
   return (
-    <div className="relative min-h-[100dvh] w-full flex flex-col items-center justify-between overflow-x-hidden bg-gradient-to-b from-sky-400 via-sky-300 via-emerald-200 to-green-950 text-slate-900 py-2.5 sm:py-4 px-3 select-none">
-      {/* Compact top-right Mute Button only (no translation/voice clutter on TitleScreen) */}
-      <button
-        type="button"
-        onClick={onToggleMute}
-        aria-label={isMuted ? 'Activar música' : 'Silenciar música'}
-        className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50 p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-amber-400/50 text-amber-300 shadow-lg backdrop-blur-md cursor-pointer transition-colors"
-      >
-        {isMuted ? (
-          <VolumeX className="w-4 h-4 text-red-400" />
-        ) : (
-          <Volume2 className="w-4 h-4 text-amber-300" />
-        )}
-      </button>
+    <div className="safe-area-screen landscape-title-shell relative min-h-[100dvh] w-full flex flex-col items-center justify-between overflow-x-hidden bg-gradient-to-b from-sky-400 via-sky-300 via-emerald-200 to-green-950 text-slate-900 py-2.5 sm:py-4 px-3 select-none">
+      {/* Top-right compact Rotate (mobile/tablet only) + Mute controls */}
+      <div className="safe-area-fixed-tr fixed top-3 right-3 sm:top-4 sm:right-4 z-50 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={handleRotateScreen}
+          title="Girar pantalla (vertical / horizontal)"
+          aria-label="Girar pantalla"
+          className="lg:hidden p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-emerald-400/55 text-emerald-300 hover:text-amber-300 shadow-lg backdrop-blur-md cursor-pointer transition-colors"
+        >
+          <RotateCw className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleMute}
+          aria-label={isMuted ? 'Activar música' : 'Silenciar música'}
+          className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-amber-400/50 text-amber-300 shadow-lg backdrop-blur-md cursor-pointer transition-colors"
+        >
+          {isMuted ? (
+            <VolumeX className="w-4 h-4 text-red-400" />
+          ) : (
+            <Volume2 className="w-4 h-4 text-amber-300" />
+          )}
+        </button>
+      </div>
 
       {/* ======================================================================
           DYNAMIC AMBIENT SKY: Sun, Clouds, Birds, Floating Fireflies & Butterflies
@@ -150,9 +195,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* ======================================================================
           TOP HEADER: Eyebrow + Big Arcade Logo
           ====================================================================== */}
-      <div className="relative z-10 w-full max-w-4xl mx-auto flex flex-col items-center gap-2 pt-3">
+      <div className="landscape-title-header relative z-10 w-full max-w-4xl mx-auto flex flex-col items-center gap-2 pt-3">
         {/* Eyebrow Kicker */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-950/75 border border-amber-400/80 backdrop-blur-md shadow-lg">
+        <div className="landscape-title-kicker inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-950/75 border border-amber-400/80 backdrop-blur-md shadow-lg">
           <Sparkles className="w-3.5 h-3.5 text-amber-300" />
           <span className="font-pixel text-[8px] md:text-[10px] text-amber-200 uppercase tracking-widest">
             ✦ UNA AVENTURA PARA CUIDAR NUESTRO MUNDO ✦
@@ -162,20 +207,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
         {/* Game Title Logo */}
         <header className="anim-logo-title flex flex-col items-center text-center my-0.5">
-          <div className="text-2xl md:text-3xl tracking-widest filter drop-shadow-[0_4px_0_#143a25] mb-[-6px]">
+          <div className="landscape-title-leaves text-2xl md:text-3xl tracking-widest filter drop-shadow-[0_4px_0_#143a25] mb-[-6px]">
             🌿 🍃 🌿
           </div>
           <div className="logo-scanline-wrap">
-            <h1 className="m-0 font-pixel text-4xl sm:text-6xl md:text-7xl font-black text-amber-400 tracking-tight leading-none filter drop-shadow-[0_5px_0_#854d0e] [text-shadow:3px_3px_0_#78350f,6px_6px_0_#451a03,0_0_25px_rgba(251,191,36,0.6)]">
+            <h1 className="landscape-title-h1 m-0 font-pixel text-4xl sm:text-6xl md:text-7xl font-black text-amber-400 tracking-tight leading-none filter drop-shadow-[0_5px_0_#854d0e] [text-shadow:3px_3px_0_#78350f,6px_6px_0_#451a03,0_0_25px_rgba(251,191,36,0.6)]">
               U K'áax
             </h1>
           </div>
-          <div className="retro-wood-plank px-5 md:px-8 py-2 md:py-2.5 rounded-lg mt-2 text-center">
+          <div className="landscape-title-plank retro-wood-plank px-5 md:px-8 py-2 md:py-2.5 rounded-lg mt-2 text-center">
             <span className="font-pixel text-xs sm:text-sm md:text-lg tracking-wider text-amber-100 font-extrabold uppercase">
               GUARDIANES DE LA TIERRA
             </span>
           </div>
-          <div className="font-pixel text-[8px] md:text-[10px] text-emerald-950 font-bold tracking-widest mt-1.5 uppercase drop-shadow-[0_1px_0_#fff]">
+          <div className="landscape-title-sub font-pixel text-[8px] md:text-[10px] text-emerald-950 font-bold tracking-widest mt-1.5 uppercase drop-shadow-[0_1px_0_#fff]">
             APRENDE · EXPLORA · PROTEGE · EN MAAYA T'AAN
           </div>
         </header>
@@ -184,13 +229,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* ======================================================================
           CENTRAL ANIMATED LANDSCAPE: Mountains, Mayan Pyramid, Scenery & Guardian
           ====================================================================== */}
-      <div className="relative z-10 w-full max-w-4xl h-[175px] sm:h-[225px] md:h-[255px] my-1.5 flex items-end justify-center overflow-hidden rounded-2xl border-4 border-emerald-900/60 shadow-2xl bg-gradient-to-b from-sky-300 via-emerald-100 to-emerald-200">
+      <div className="landscape-title-scene relative z-10 w-full max-w-4xl h-[175px] sm:h-[225px] md:h-[255px] my-1.5 flex items-end justify-center overflow-hidden rounded-2xl border-4 border-emerald-900/60 shadow-2xl bg-gradient-to-b from-sky-300 via-emerald-100 to-emerald-200">
         {/* Parallax Mountains */}
         <div className="absolute bottom-10 left-[10%] pixel-mountain-back opacity-60 scale-90" />
         <div className="absolute bottom-10 right-[12%] pixel-mountain-front opacity-75 scale-95" />
 
         {/* Central Mayan Pyramid with glowing sunbeams and doorway */}
-        <div className="absolute bottom-7 left-1/2 -translate-x-1/2 w-32 sm:w-44 h-32 sm:h-44 retro-pyramid z-10 flex flex-col items-center justify-end">
+        <div className="landscape-title-pyramid absolute bottom-7 left-1/2 -translate-x-1/2 w-32 sm:w-44 h-32 sm:h-44 retro-pyramid z-10 flex flex-col items-center justify-end">
           {/* Glowing Temple Doorway */}
           <div className="w-6 sm:w-8 h-9 sm:h-12 bg-amber-950 border-2 border-amber-600 rounded-t-sm shadow-[0_0_16px_rgba(251,191,36,0.95)] relative">
             <div className="absolute inset-x-0 bottom-0 h-5 bg-amber-400/80 animate-pulse" />
@@ -261,7 +306,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           STEP 1: INITIAL START ACTION BUTTON (FULL VIEW)
           ====================================================================== */}
       {!showRegister && (
-        <div className="relative z-20 w-full max-w-md flex flex-col items-center gap-3 my-2">
+        <div className="landscape-title-cta relative z-20 w-full max-w-md flex flex-col items-center gap-3 my-2">
           {/* Big arcade pulsing start button */}
           <button
             type="button"
@@ -271,13 +316,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               soundService.playThemeMusic();
               setShowRegister(true);
             }}
-            className="anim-enter-btn card-shimmer w-full py-4 sm:py-5 px-6 rounded-2xl border-4 border-amber-300 bg-gradient-to-b from-amber-400 via-amber-500 to-amber-700 text-amber-950 font-pixel text-xs sm:text-base font-black flex items-center justify-center gap-3 cursor-pointer shadow-2xl hover:brightness-110 active:translate-y-1 transition-all"
+            className="landscape-title-btn anim-enter-btn card-shimmer w-full py-4 sm:py-5 px-6 rounded-2xl border-4 border-amber-300 bg-gradient-to-b from-amber-400 via-amber-500 to-amber-700 text-amber-950 font-pixel text-xs sm:text-base font-black flex items-center justify-center gap-3 cursor-pointer shadow-2xl hover:brightness-110 active:translate-y-1 transition-all"
           >
             <Play className="w-5 h-5 fill-current" />
             <span>▶ ENTER PARA INICIAR</span>
           </button>
 
-          <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900/80 border border-emerald-400/50 backdrop-blur-md text-amber-200 text-xs font-semibold">
+          <div className="landscape-title-hint flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900/80 border border-emerald-400/50 backdrop-blur-md text-amber-200 text-xs font-semibold">
             <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-spin" style={{ animationDuration: '4s' }} />
             <span>Presiona [Enter] o toca el botón para comenzar tu aventura</span>
           </div>
@@ -288,10 +333,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           STEP 2: MODAL DE REGISTRO DE INFO DEL GUARDIÁN (DESPUÉS DEL PRIMER ENTER)
           ====================================================================== */}
       {showRegister && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md">
           <form
             onSubmit={handleSubmit}
-            className="anim-modal-pop w-full max-w-md p-5 sm:p-6 rounded-2xl bg-slate-900 border-4 border-amber-400 shadow-[0_0_50px_rgba(251,191,36,0.35)] text-left flex flex-col gap-3.5"
+            className="anim-modal-pop w-full max-w-md max-h-[92dvh] overflow-y-auto p-4 sm:p-6 rounded-2xl bg-slate-900 border-4 border-amber-400 shadow-[0_0_50px_rgba(251,191,36,0.35)] text-left flex flex-col gap-3 sm:gap-3.5"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-2 border-b border-amber-500/40">
@@ -393,7 +438,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* ======================================================================
           FOOTER TAGLINE & INSTRUCTIONS
           ====================================================================== */}
-      <footer className="relative z-10 w-full max-w-xl text-center flex flex-col items-center gap-1 pt-1 pb-2">
+      <footer className="landscape-title-footer relative z-10 w-full max-w-xl text-center flex flex-col items-center gap-1 pt-1 pb-2">
         <div className="font-pixel text-[8px] md:text-[9px] text-emerald-950 font-bold">
           <span>🌱</span> CADA RESPUESTA TE ACERCA A UN MUNDO MEJOR <span>🌎</span>
         </div>
@@ -409,6 +454,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </span>
         </div>
       </footer>
+
+      {rotateToast &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            className="anim-orient-toast fixed bottom-4 left-1/2 z-[120] max-w-[min(92vw,360px)] px-3.5 py-2 rounded-xl bg-slate-950/95 border-2 border-amber-400/80 text-amber-100 text-xs font-heading font-semibold shadow-2xl backdrop-blur-md flex items-center gap-2 pointer-events-none"
+          >
+            <RotateCw className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span>{rotateToast}</span>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

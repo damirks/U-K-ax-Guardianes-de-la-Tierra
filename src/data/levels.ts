@@ -19,8 +19,8 @@ export const LEVELS: LevelConfig[] = [
       { maya: "otoch", es: "casa", en: "house", img: "🏠" },
       { maya: "k'iin", es: "sol / día", en: "sun / day", img: "☀️" }
     ],
-    hint: "Mueve tu Cheém por el río en las 4 direcciones (flechas, WASD o botones táctiles) y atrapa los residuos. ¡Cuidado! Si atrapas a un pez sagrado (kay) pierdes una vida.",
-    hintEn: "Steer your Cheém across the river in all 4 directions (arrow keys, WASD, or touch controls) to catch floating trash. Watch out! Catching a sacred fish (kay) costs one life.",
+    hint: "Recolecta 16 residuos (los dorados valen ×2) antes de que acabe el minuto. Esquiva peces sagrados (kay) y troncos que te frenan, aprovecha la flor nikte' (imán) y no dejes escapar 5 residuos.",
+    hintEn: "Collect 16 pieces of waste (golden ones count ×2) before the minute ends. Dodge sacred fish (kay) and slowing logs, grab the nikte' flower (magnet), and don't let 5 pieces escape.",
     art: "./assets/aistudio/CHEEM__Aventura_sobre_el_agua_e41c5e12.png",
     companion: {
       id: "guerrero-rio",
@@ -29,19 +29,19 @@ export const LEVELS: LevelConfig[] = [
       roleEn: "Sacred River Warrior",
       sprite: "./assets/aistudio/Guerrero_maya_chibi_con_plumas_verdes_dc367399.png",
       tipsEs: [
-        "Mantente en el centro del río para reaccionar rápido hacia cualquier orilla.",
-        "Cuando veas un pez (kay) acercándose, frena o cambia de carril para no perder corazones.",
-        "Prioriza las botellas y bolsas más cercanas al borde antes de que escapen corriente abajo."
+        "Los residuos con brillo dorado valen ×2: priorízalos para completar el río más rápido.",
+        "Los peces (kay) nadan en zigzag y quitan vida; los troncos y rocas solo te frenan un instante.",
+        "Atrapa la flor nikte' 🌸 para activar el imán de basura, y vigila que no escapen 5 residuos."
       ],
       tipsEn: [
-        "Stay near the center of the river so you can steer quickly toward either bank.",
-        "When a sacred fish (kay) swims nearby, switch lanes right away to protect your hearts.",
-        "Catch bottles and bags drifting near the edge before the current carries them away."
+        "Golden-glowing trash counts ×2: grab them first to clean the river faster.",
+        "Sacred fish (kay) swim in zigzag and cost a heart; logs and rocks briefly slow your boat.",
+        "Catch the nikte' flower 🌸 for a trash magnet, and stop 5 items from escaping downstream."
       ],
       victoryLineEs: "¡Eres una leyenda del río! Gracias a tu Cheém, el agua (ja') vuelve a brillar y los kay nadan felices.",
       victoryLineEn: "You're a river legend! Thanks to your Cheém, the sacred water (ja') shines pure again.",
-      retryLineEs: "¡No sueltes el remo! Esquiva a los peces (kay) y atrapa solo la basura del río.",
-      retryLineEn: "Keep paddling! Dodge the sacred fish (kay) and catch only floating waste."
+      retryLineEs: "¡No sueltes el remo! Esquiva peces (kay) y troncos, y aprovecha la basura dorada ×2.",
+      retryLineEn: "Keep paddling! Dodge fish (kay) and logs, and chase golden ×2 waste."
     },
     palette: {
       primary: "#0284c7",

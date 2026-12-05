@@ -480,7 +480,7 @@ export default function App() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.985, y: -10 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full min-h-[100dvh] flex flex-col items-center px-2.5 py-2 sm:px-5 sm:py-3 bg-[#04140d]"
+            className="safe-area-screen relative w-full min-h-[100dvh] flex flex-col items-center px-2.5 py-2 sm:px-5 sm:py-3 bg-[#04140d]"
           >
             {/* Mayan Jungle Valley Backdrop behind Minigame Interface */}
             <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
@@ -554,7 +554,7 @@ export default function App() {
             </div>
 
             {/* Dedicated Minigame + Side Companion Layout (2-column on PC/wide preview >= 900px, stacked full-width on Mobile) */}
-            <div className="relative z-10 w-full max-w-4xl min-[900px]:max-w-[1220px] flex-1 flex flex-col min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_248px] lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] items-center min-[900px]:items-start gap-2.5 min-[900px]:gap-4 my-auto">
+            <div className="landscape-stage-grid relative z-10 w-full max-w-4xl min-[900px]:max-w-[1220px] flex-1 flex flex-col min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_248px] lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] items-center min-[900px]:items-start gap-2.5 min-[900px]:gap-4 my-auto">
               <div className="w-full min-w-0 flex flex-col items-center justify-center">
                 {currentLevel.type === 'rio' && (
                   <CanoaGame
@@ -653,7 +653,7 @@ export default function App() {
                 companion={currentLevel.companion}
                 language={language}
                 variant="stage"
-                className="min-[900px]:sticky min-[900px]:top-3"
+                className="landscape-companion-card min-[900px]:sticky min-[900px]:top-3"
               />
             </div>
 

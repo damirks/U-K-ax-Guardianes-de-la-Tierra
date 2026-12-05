@@ -1,0 +1,11 @@
+{
+  "name": "U K'áax: Guardianes de la Tierra",
+  "short_name": "U K'áax",
+  "description": "Videojuego retro de aventuras, preservación de la naturaleza y aprendizaje del maaya t'aan con 9 santuarios interactivos y MayaTets.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#064e3b",
+  "lang": "es"
+}

@@ -225,7 +225,15 @@ export const RescateGame: React.FC<RescateGameProps> = ({
     updateSize();
     const ro = new ResizeObserver(updateSize);
     ro.observe(el);
-    return () => ro.disconnect();
+    const handleOrientation = () => {
+      targetPosRef.current = null;
+      requestAnimationFrame(updateSize);
+    };
+    window.addEventListener('orientationchange', handleOrientation);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('orientationchange', handleOrientation);
+    };
   }, []);
 
   const torches: PlantedTorch[] = useMemo(
@@ -480,7 +488,7 @@ export const RescateGame: React.FC<RescateGameProps> = ({
         onPointerMove={(e) => {
           if (e.buttons > 0) handlePointer(e);
         }}
-        className="relative w-full h-[44dvh] min-h-[250px] max-h-[380px] rounded-2xl sm:rounded-3xl overflow-hidden border-3 border-emerald-500/60 bg-gradient-to-b from-[#062014] via-[#04160d] to-[#020b06] shadow-2xl touch-none cursor-crosshair"
+        className="landscape-playfield-compact relative w-full h-[44dvh] min-h-[250px] max-h-[380px] rounded-2xl sm:rounded-3xl overflow-hidden border-3 border-emerald-500/60 bg-gradient-to-b from-[#062014] via-[#04160d] to-[#020b06] shadow-2xl touch-none cursor-crosshair"
       >
         {/* Background Jungle Environment Details */}
         <div className="absolute inset-0 pointer-events-none z-0">

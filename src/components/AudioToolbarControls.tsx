@@ -1,7 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Home, Volume2, VolumeX, SlidersHorizontal, Globe } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Home, Volume2, VolumeX, SlidersHorizontal, Globe, RotateCw } from 'lucide-react';
 import { NarrationLang } from '../types';
 import { soundService } from '../services/sound';
+import {
+  toggleScreenOrientation,
+  getManualRotateMessage,
+  getLockedRotateMessage,
+} from '../utils/orientation';
 
 interface AudioToolbarControlsProps {
   language: NarrationLang;
@@ -25,7 +31,34 @@ export const AudioToolbarControls: React.FC<AudioToolbarControlsProps> = ({
   compact = false,
 }) => {
   const [showVolumePopover, setShowVolumePopover] = useState(false);
+  const [rotateToast, setRotateToast] = useState<string | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleRotateScreen = async () => {
+    soundService.playClick();
+    const result = await toggleScreenOrientation();
+    const message =
+      result.status === 'locked'
+        ? getLockedRotateMessage(result.target, language)
+        : getManualRotateMessage(result.target, language);
+    setRotateToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setRotateToast(null);
+      toastTimerRef.current = null;
+    }, result.status === 'locked' ? 2000 : 3800);
+  };
 
   useEffect(() => {
     if (!showVolumePopover) return;
@@ -136,8 +169,18 @@ export const AudioToolbarControls: React.FC<AudioToolbarControlsProps> = ({
           </span>
         </div>
 
-        {/* Mobile / Tablet compact volume popover trigger + quick mute */}
+        {/* Mobile / Tablet compact rotate, volume popover trigger + quick mute */}
         <div className="flex lg:hidden items-center gap-1">
+          <button
+            type="button"
+            onClick={handleRotateScreen}
+            title={language === 'es' ? 'Girar pantalla (vertical / horizontal)' : 'Rotate screen (portrait / landscape)'}
+            aria-label={language === 'es' ? 'Girar pantalla' : 'Rotate screen'}
+            className="p-2 rounded-xl bg-slate-900/90 border border-emerald-500/45 text-emerald-300 hover:border-amber-400 hover:text-amber-300 transition-colors cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center"
+          >
+            <RotateCw className="w-4 h-4" />
+          </button>
+
           <button
             type="button"
             onClick={() => setShowVolumePopover((v) => !v)}
@@ -188,6 +231,20 @@ export const AudioToolbarControls: React.FC<AudioToolbarControlsProps> = ({
           </div>
         )}
       </div>
+
+      {rotateToast &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            className="anim-orient-toast fixed bottom-4 left-1/2 z-[120] max-w-[min(92vw,360px)] px-3.5 py-2 rounded-xl bg-slate-950/95 border-2 border-amber-400/80 text-amber-100 text-xs font-heading font-semibold shadow-2xl backdrop-blur-md flex items-center gap-2 pointer-events-none"
+          >
+            <RotateCw className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span>{rotateToast}</span>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

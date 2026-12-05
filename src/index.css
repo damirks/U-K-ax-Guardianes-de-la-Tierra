@@ -123,6 +123,31 @@
   animation: riverFlow 20s linear infinite;
 }
 
+.river-pattern-rapid {
+  animation-duration: 7s;
+}
+
+@keyframes riverShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+.anim-river-shake {
+  animation: riverShake 0.24s ease-out;
+}
+
+@keyframes riverPopupFade {
+  0% { opacity: 0; transform: translateY(4px); }
+  20% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+
+.anim-river-popup {
+  animation: riverPopupFade 0.76s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* 3D card flip */
 .card-perspective {
   perspective: 1000px;
@@ -1111,7 +1136,190 @@ button:active:not(:disabled),
   .anim-companion-walk,
   .anim-companion-excited,
   .anim-companion-shadow,
-  .sanctuary-node-active {
+  .sanctuary-node-active,
+  .anim-orient-toast {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   11. SAFE-AREA INSETS & MOBILE / TABLET LANDSCAPE ADAPTATION
+   Preserves 100% of desktop (>= 1024px) and portrait phone/tablet layouts
+   while allowing free horizontal <-> vertical play on mobile & tablet.
+   ========================================================================== */
+@supports (padding: env(safe-area-inset-left)) {
+  .safe-area-screen {
+    padding-left: max(0.625rem, env(safe-area-inset-left));
+    padding-right: max(0.625rem, env(safe-area-inset-right));
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .safe-area-fixed-tr {
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: max(0.75rem, env(safe-area-inset-right));
+  }
+}
+
+@keyframes orientToastIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.anim-orient-toast {
+  animation: orientToastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Side-by-side minigame + companion on landscape phones (600px–899px wide) */
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 899px) {
+  .landscape-stage-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 196px !important;
+    align-items: start !important;
+    gap: 0.65rem !important;
+  }
+
+  .landscape-companion-card {
+    position: sticky;
+    top: 0.5rem;
+    padding: 0.5rem !important;
+    gap: 0.35rem !important;
+  }
+
+  .landscape-companion-track {
+    order: 2 !important;
+    height: 76px !important;
+  }
+
+  .landscape-companion-tip {
+    order: 3 !important;
+  }
+}
+
+/* Compact vertical spacing ONLY on short landscape screens (rotated phones / small tablets) */
+@media (orientation: landscape) and (max-height: 560px) {
+  .landscape-title-shell {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+    justify-content: space-evenly !important;
+    gap: 0.2rem;
+  }
+
+  .landscape-title-header {
+    padding-top: 0.15rem !important;
+    gap: 0.15rem !important;
+  }
+
+  .landscape-title-kicker {
+    padding: 0.15rem 0.65rem !important;
+  }
+
+  .landscape-title-leaves {
+    display: none;
+  }
+
+  .landscape-title-h1 {
+    font-size: clamp(1.75rem, 6.5dvh, 2.65rem) !important;
+  }
+
+  .landscape-title-plank {
+    margin-top: 0.25rem !important;
+    padding: 0.25rem 0.9rem !important;
+  }
+
+  .landscape-title-plank span {
+    font-size: 0.68rem !important;
+  }
+
+  .landscape-title-sub {
+    margin-top: 0.15rem !important;
+    font-size: 7px !important;
+  }
+
+  .landscape-title-scene {
+    height: clamp(92px, 28dvh, 136px) !important;
+    margin-top: 0.15rem !important;
+    margin-bottom: 0.15rem !important;
+  }
+
+  .landscape-title-pyramid {
+    width: 6.5rem !important;
+    height: 6.2rem !important;
+  }
+
+  .landscape-title-cta {
+    margin-top: 0.1rem !important;
+    margin-bottom: 0.1rem !important;
+    gap: 0.25rem !important;
+  }
+
+  .landscape-title-btn {
+    padding-top: 0.6rem !important;
+    padding-bottom: 0.6rem !important;
+    font-size: 0.72rem !important;
+  }
+
+  .landscape-title-hint {
+    display: none !important;
+  }
+
+  .landscape-title-footer {
+    padding-top: 0 !important;
+    padding-bottom: 0.15rem !important;
+    gap: 0.1rem !important;
+  }
+
+  .landscape-hud {
+    gap: 0.25rem !important;
+    padding-bottom: 0.25rem !important;
+  }
+
+  .landscape-hud-topbar {
+    padding: 0.25rem 0.55rem !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .landscape-hud-topbar button,
+  .landscape-hud-topbar [role="group"] {
+    min-height: 32px !important;
+  }
+
+  .landscape-hud-timer {
+    min-height: 32px !important;
+    padding-top: 0.15rem !important;
+    padding-bottom: 0.15rem !important;
+  }
+
+  .landscape-hud-midbar {
+    padding: 0.22rem 0.6rem !important;
+  }
+
+  .landscape-playfield-compact {
+    min-height: 162px !important;
+    height: 54dvh !important;
+    max-height: 290px !important;
+  }
+
+  .landscape-house-compact {
+    min-height: 155px !important;
+    max-height: 56dvh !important;
+  }
+
+  .landscape-memory-grid {
+    max-width: min(64dvh, 360px) !important;
+    gap: 0.2rem !important;
+    padding: 0.35rem !important;
+  }
+
+  .landscape-siembra-bed {
+    max-width: min(58dvh, 315px) !important;
+    padding: 0.45rem !important;
+  }
+}
+
+
